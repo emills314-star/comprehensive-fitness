@@ -5,10 +5,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { parseCSV, replayCSV, planSession } = require("./coach-replay.js");
+const coach = require("../coach-engine.js");
 
 const fixturePath = path.join(__dirname, "..", "tests", "fixtures",
   "coach-replay.synthetic.csv");
 const csv = fs.readFileSync(fixturePath, "utf8");
+const boundsCsv = fs.readFileSync(path.join(__dirname, "../tests/fixtures/coach-replay.bounds.synthetic.csv"), "utf8");
 let count = 0;
 const failures = [];
 let skipped = 0;
@@ -77,7 +79,7 @@ test("synthetic replay has the exact aggregate-only top-level output shape", () 
   assert.deepEqual(Object.keys(result).sort(), [
     "formatVersion", "aggregateOnly", "approximations", "sessions", "exercises",
     "skippedReasons", "codeDistribution", "unitInferences", "metrics",
-    "oscillationCount", "boundViolationCount", "leakage", "setAccounting", "identityCoverage"
+    "oscillationCount", "boundViolationCount", "leakage", "setAccounting", "identityCoverage", "bounds"
   ].sort());
   assert.equal(result.aggregateOnly, true);
   assert.equal(result.sessions.total, 8);
@@ -119,7 +121,8 @@ test("synthetic replay has the exact aggregate-only top-level output shape", () 
     Object.keys(value).forEach((key) => {
       assert(!["rows", "records", "sets", "history", "exerciseId", "sessionId",
         "date", "load", "exerciseName"].includes(key)
-        || (key === "rows" && value === result.unitInferences));
+        || (key === "rows" && value === result.unitInferences)
+        || (key === "load" && value === result.bounds.previewAgreement.mismatchReasons && Number.isSafeInteger(value[key])));
       inspect(value[key]);
     });
   }
@@ -307,6 +310,155 @@ test("explicit writer mapping conflicts and unmapped flags remain exclusions", (
   assert.equal(result.skippedReasons.mapping_conflict, 1);
   assert.equal(result.boundViolationCount, 0);
   assert.equal(result.leakage.passed, true);
+});
+
+test("bounds fixture reports ready coverage, both flag metrics, advice and next-session aggregates without rows", () => {
+  const result = replayCSV(boundsCsv);
+  const bounds = result.bounds;
+  assert.equal(result.formatVersion, "comprehensive-fitness-coach-replay/1.1.0");
+  assert(bounds.evaluatedWorkingSets > bounds.setsWithReadyBaseline);
+  assert(bounds.setsWithReadyBaseline > 0);
+  assert(bounds.flaggedSets > 0);
+  for (const metric of ["vs_last", "set_drop"]) {
+    assert(bounds.flagsByMetricAndDirection[metric].below > 0, metric + " below flags");
+    assert(bounds.flagsByMetricAndDirection[metric].above > 0, metric + " above flags");
+  }
+  assert.equal(bounds.flaggedSets, Object.values(bounds.flagsByMetricAndDirection)
+    .reduce((sum, directions) => sum + directions.below + directions.above, 0));
+  assert.equal(bounds.flaggedSetRate, bounds.flaggedSets / bounds.evaluatedWorkingSets);
+  assert.equal(bounds.flaggedReadySetRate, bounds.flaggedSets / bounds.setsWithReadyBaseline);
+  assert(bounds.exposuresWithFlags > 0);
+  assert(bounds.exposuresWithBelowFlags > 0);
+  assert.equal(bounds.exposureFlagRate, bounds.exposuresWithFlags / bounds.evaluatedExposures);
+  assert.equal(bounds.exposureBelowFlagRate, bounds.exposuresWithBelowFlags / bounds.evaluatedExposures);
+  assert.equal(Object.values(bounds.thisSessionCodes).reduce((sum, value) => sum + value, 0), bounds.evaluatedExposures);
+  assert(bounds.thisSessionCodes.none > 0);
+  assert(bounds.backoffProposals > 0, "Intermediate advice must be counted before terminal none replaces it");
+  assert(bounds.meanBackoffReductionFraction > 0);
+  assert(bounds.meanBackoffReductionFraction <= coach.COACH_PARAMETERS_V1.backoffFraction + 1e-8);
+  assert(bounds.previewsProduced > 0);
+  assert(bounds.considerDeload > 0);
+  assert(bounds.previewAgreement.compared > 0);
+  assert(bounds.previewAgreement.matched > 0);
+  assert.equal(bounds.previewAgreement.rate, bounds.previewAgreement.matched / bounds.previewAgreement.compared);
+  const buckets = ["<=1", "<=2", "<=2.5", "<=3", "<=3.5", "<=4", ">4"];
+  let measured = 0;
+  for (const metric of Object.values(bounds.deviationHistogram)) {
+    for (const histogram of Object.values(metric)) {
+      assert.deepEqual(Object.keys(histogram), buckets);
+      assert(Object.values(histogram).every((value) => Number.isSafeInteger(value) && value >= 0));
+      measured += Object.values(histogram).reduce((sum, value) => sum + value, 0);
+    }
+  }
+  assert.equal(measured, bounds.setsWithReadyBaseline, "One disjoint histogram bucket per computable set");
+  assert.equal(result.leakage.boundsHistoryChecks, result.leakage.sessionHistoryChecks);
+  assert.equal(result.leakage.passed, true);
+  assert.equal(result.boundViolationCount, 0);
+  const encoded = JSON.stringify(result);
+  for (const privateText of ["Synthetic Bounds", "bounds-session-", "bounds-press", "2026-02-01"]) {
+    assert(!encoded.includes(privateText), "Only aggregate output is permitted");
+  }
+  const inspect = (value) => {
+    if (!value || typeof value !== "object") return;
+    assert(!Array.isArray(value), "No row arrays in aggregate output");
+    Object.values(value).forEach(inspect);
+  };
+  inspect(result);
+});
+
+test("bounds calibration histograms include unflagged values in each disjoint bucket and direction", () => {
+  const parameters = coach.COACH_PARAMETERS_V1;
+  const stableCount = parameters.boundsMinimumSamples + 2;
+  const expectedReps = Math.max(20, Math.ceil(parameters.boundsSpreadFloor / parameters.boundsRelativeFloor));
+  const scale = Math.max(parameters.boundsSpreadFloor, parameters.boundsRelativeFloor * expectedReps);
+  const normal = Array.from({ length: stableCount + 1 }, () => [{ reps: expectedReps }, { reps: expectedReps }]);
+  const baseline = replayCSV(simpleCSV(normal)).bounds;
+  const cases = [[0.5, "<=1"], [1.5, "<=2"], [2.25, "<=2.5"], [2.75, "<=3"],
+    [3.25, "<=3.5"], [3.75, "<=4"], [4.5, ">4"]].map(([ratio, bucket]) => [Math.round(ratio * scale), bucket]);
+  for (const direction of ["below", "above"]) for (const [deviation, bucket] of cases) {
+    const exposures = normal.map((sets) => sets.map((set) => ({ ...set })));
+    exposures.at(-1)[0].reps += direction === "below" ? -deviation : deviation;
+    const result = replayCSV(simpleCSV(exposures)).bounds;
+    const expected = JSON.parse(JSON.stringify(baseline.deviationHistogram));
+    expected.vs_last.above["<=1"] -= 1;
+    expected.vs_last[direction][bucket] += 1;
+    assert.deepEqual(result.deviationHistogram, expected, direction + " " + bucket);
+  }
+});
+
+test("eight-exposure target inference does not trim retained bounds samples or admit future exposures", () => {
+  const makePrior = (count) => Array.from({ length: count }, (_, index) => ({
+    ...priorFixture(1)[0], exposureId: "bounds-prior-" + index,
+    date: new Date(Date.UTC(2026, 0, index + 1, 10)).toISOString()
+  }));
+  const minimum = coach.COACH_PARAMETERS_V1.boundsMinimumSamples;
+  for (const count of [minimum - 1, minimum, minimum + 3]) {
+    const prior = makePrior(count);
+    const metadata = { sessionId: "bounds-current", key: "synthetic-key", at: "2026-02-01T10:00:00.000Z" };
+    const plan = planSession(prior, metadata);
+    const baseline = plan.prescription.exercises[0].bounds.baselines.find((entry) => entry.metric === "set_drop" && entry.position === 1);
+    if (count < minimum) assert.equal(baseline, undefined);
+    else assert.equal(baseline.sampleSize, Math.min(count, coach.COACH_PARAMETERS_V1.boundsWindow));
+    assert.equal(plan.input.exercises[0].history.length, count);
+    const changed = [...prior, { ...prior[0], date: metadata.at, exposureId: "current-forbidden" },
+      { ...prior[0], date: "2026-03-01T10:00:00Z", exposureId: "future-forbidden",
+        sets: prior[0].sets.map((set) => ({ ...set, reps: 999 })) }];
+    assert.deepEqual(planSession(changed, metadata), plan);
+  }
+});
+
+test("preview agreement excludes changed inferred targets and injury or layoff reentry starts", () => {
+  const normal = simpleCSV(Array.from({ length: 4 }, () => [{ reps: 10 }, { reps: 10 }]));
+  const baseline = replayCSV(normal).bounds.previewAgreement;
+  assert.equal(baseline.compared, 2);
+  assert.equal(baseline.matched, 2);
+  const changedTargets = parseCSV(normal).map((row) => row.session_id === "synthetic-session-2" ? { ...row, load: "200" } : row);
+  assert.equal(replayCSV(serialize(changedTargets)).bounds.previewAgreement.compared, 1);
+  assert.equal(replayCSV(normal, { injuryDates: ["2026-01-03"] }).bounds.previewAgreement.compared, 1);
+  const layoff = parseCSV(normal).map((row) => {
+    const shifted = { "synthetic-session-2": "2026-02-15", "synthetic-session-3": "2026-02-16" }[row.session_id];
+    return shifted ? { ...row, workout_date: shifted, workout_local_datetime: shifted + "T10:00:00" } : row;
+  });
+  assert.equal(replayCSV(serialize(layoff)).bounds.previewAgreement.compared, 1);
+});
+
+test("preview mismatch diagnostics partition first differences and count overlapping modelling facts without rows", () => {
+  const normal = (rpe = 8) => [{ reps: 10, rpe }, { reps: 10, rpe }];
+  const backoff = (load = 100) => Array.from({ length: 3 }, () => ({ reps: 10, rpe: 8, type: "back_off_set", load }));
+  const diagnosticCSV = (exposures) => serialize(parseCSV(simpleCSV(exposures)).map((row) => {
+    const index = Number(row.session_id.split("-").at(-1));
+    const set = exposures[index][Number(row.set_sequence_in_exercise) - 1];
+    return { ...row, set_type: set.type || "straight_working_set", load: String(set.load ?? 100), rpe: set.rpe === null ? "" : row.rpe };
+  }));
+  const cases = [
+    { exposures: [...Array.from({ length: 3 }, () => normal()), backoff(), normal()],
+      reasons: { set_count: 1, load: 0, reps: 0 }, outside: 1, unknown: 0 },
+    { exposures: [backoff(80), ...Array.from({ length: 4 }, () => normal()), backoff(80), normal()],
+      reasons: { set_count: 0, load: 1, reps: 0 }, outside: 0, unknown: 0 },
+    { exposures: [...Array.from({ length: 3 }, () => normal(null)), [...normal(null), { reps: 10, rpe: null }], normal(null)],
+      reasons: { set_count: 0, load: 0, reps: 2 }, outside: 1, unknown: 2 }
+  ];
+  for (const scenario of cases) {
+    const result = replayCSV(diagnosticCSV(scenario.exposures));
+    const agreement = result.bounds.previewAgreement;
+    assert.deepEqual(agreement.mismatchReasons, scenario.reasons);
+    assert.equal(Object.values(agreement.mismatchReasons).reduce((sum, count) => sum + count, 0), agreement.compared - agreement.matched,
+      "Each mismatch belongs to exactly its first differing plan aspect");
+    assert.equal(agreement.mismatchesWithRowsOutsidePlan, scenario.outside);
+    assert.equal(agreement.mismatchesWithoutTypedRpe, scenario.unknown);
+    assert.equal(result.leakage.passed, true);
+    const encoded = JSON.stringify(result);
+    assert(!encoded.includes("synthetic-session") && !encoded.includes("synthetic-0-0") && !encoded.includes("Synthetic Press"));
+    function counters(value) {
+      if (!value || typeof value !== "object") { assert(value === null || typeof value === "number"); return; }
+      assert(!Array.isArray(value)); Object.values(value).forEach(counters);
+    }
+    counters(agreement);
+  }
+  const matched = replayCSV(simpleCSV(Array.from({ length: 4 }, () => normal()))).bounds.previewAgreement;
+  assert.deepEqual(matched.mismatchReasons, { set_count: 0, load: 0, reps: 0 });
+  assert.equal(matched.mismatchesWithRowsOutsidePlan, 0);
+  assert.equal(matched.mismatchesWithoutTypedRpe, 0);
 });
 
 test("subprocess reporting distinguishes unavailable spawning from a child failure", () => {

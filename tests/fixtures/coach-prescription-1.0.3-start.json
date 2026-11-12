@@ -1,0 +1,130 @@
+{
+  "contractVersion": "comprehensive-fitness-coach/1.0.0",
+  "createdAt": "2026-10-20T18:00:00.000Z",
+  "engineVersion": "comprehensive-fitness-coach-engine/1.0.3",
+  "evaluationId": "synthetic-evaluation",
+  "exercises": [
+    {
+      "addedSetExperiment": [
+        {
+          "active": false,
+          "endedReason": null,
+          "excludedThroughExposureId": null,
+          "lastExposureId": null,
+          "remainingExposures": 0,
+          "role": "straight",
+          "startedAfterExposureId": null
+        }
+      ],
+      "codes": [
+        "seed"
+      ],
+      "comparisonExposureIds": [],
+      "deteriorationEpisode": {
+        "active": false,
+        "badStreak": 0,
+        "detectedExposureId": null,
+        "holdIssuedAfterExposureId": null,
+        "lastExposureId": null,
+        "reduced": false,
+        "stableExposures": 0
+      },
+      "exerciseId": "coach-exercise",
+      "increaseBlockedReasons": [],
+      "optionalSetIds": [],
+      "plannedSetCount": 2,
+      "reasonText": "Routine seed: no comparable exposure is recorded.",
+      "revisionReplay": {
+        "at": "2026-10-20T18:00:00.000Z",
+        "enabled": true,
+        "facts": [],
+        "factsDigest": null,
+        "generation": 0,
+        "undoLocks": []
+      },
+      "sessionStart": {
+        "codes": [
+          "seed"
+        ],
+        "reasonText": "Routine seed: no comparable exposure is recorded."
+      },
+      "variantIdentity": "custom:synthetic-press|external"
+    }
+  ],
+  "inputDigest": "fnv1a64:6a67faa74e4e03ea",
+  "parameterVersion": "comprehensive-fitness-coach-parameters/1.0.0",
+  "sets": [
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "coach-exercise",
+      "position": 0,
+      "revisions": [],
+      "role": "straight",
+      "sequenceIndex": 0,
+      "setId": "coach-set-1",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "coach-exercise",
+      "position": 1,
+      "revisions": [],
+      "role": "straight",
+      "sequenceIndex": 1,
+      "setId": "coach-set-2",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    }
+  ],
+  "stableTargets": [
+    {
+      "exerciseId": "coach-exercise",
+      "resistanceType": "external",
+      "roles": [
+        {
+          "S": 2,
+          "defaultLoad": {
+            "unit": "lb",
+            "value": 100
+          },
+          "defaultReps": 10,
+          "eMax": 9,
+          "eMin": 7,
+          "increment": {
+            "unit": "lb",
+            "value": 5
+          },
+          "rMax": 12,
+          "rMin": 8,
+          "restSeconds": 120,
+          "role": "straight"
+        }
+      ],
+      "targetVersion": "fnv1a64:6bb94d5e003a3930",
+      "variantIdentity": "custom:synthetic-press|external"
+    }
+  ]
+}

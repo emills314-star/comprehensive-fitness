@@ -9,6 +9,7 @@ const { APPLICATION_RUNTIME_FILES } = require("./read-application-contract-sourc
 const coach = require("../coach-engine");
 const backup = require("../backup-contract");
 const scenario = require("../coach-concepts/loaded-bar-v1.scenario.json");
+const archivedStart = require("../tests/fixtures/coach-prescription-1.0.3-start.json");
 const root = path.resolve(__dirname, "..");
 const plain = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 const tests = [];
@@ -154,6 +155,79 @@ function complete(app, rowId, values) {
 }
 
 function projection(app) { return plain(app.run("coachingTargetsForSession(activeWorkoutSession())")); }
+
+function archivedModel(app, submitted = true) {
+  const prescription = plain(archivedStart);
+  const stable = prescription.stableTargets[0];
+  const role = stable.roles[0];
+  const template = routine({ name: "Synthetic Press", performanceExerciseId: "custom:synthetic-press",
+    sets: role.S, reps: role.defaultReps, repMin: role.rMin, repMax: role.rMax, targetRpe: role.eMax,
+    setTypes: [{ id: "archived-role", type: role.role, setCount: role.S, repMin: role.rMin, repMax: role.rMax,
+      rpeMin: role.eMin, rpeMax: role.eMax, restSeconds: role.restSeconds,
+      increment: role.increment.value, incrementUnit: role.increment.unit,
+      defaultLoad: role.defaultLoad, defaultReps: role.defaultReps }] });
+  const model = base(app, template, "show");
+  const date = prescription.createdAt.slice(0, 10);
+  model.sessions.push({ id: "coach-session", templateId: template.id, date, createdAt: prescription.createdAt,
+    submitted, workoutStarted: true, workoutState: submitted ? "completed" : "active",
+    ...(submitted ? { submittedAt: date + "T19:00:00Z", completedAt: date + "T19:00:00Z" } : {}),
+    coachingPrescription: prescription });
+  model.exercises.push({ ...plain(template.exercises[0]), id: stable.exerciseId, sessionId: "coach-session", order: 0 });
+  model.sets.push(...prescription.sets.map((row, index) => ({ id: row.setId, exerciseId: row.exerciseId,
+    setNumber: index + 1, sequenceIndex: row.sequenceIndex, setTypeIndex: row.position, setType: row.role,
+    resistanceType: stable.resistanceType, weight: submitted ? row.anchor.load : "", weightUnit: row.anchor.unit,
+    reps: submitted ? role.defaultReps + (index === 0 ? 1 : 0) : "", rpe: submitted ? role.eMax : "",
+    ...(submitted ? { rpeSource: "typed" } : {}), completed: submitted, skipped: false })));
+  return model;
+}
+
+test("a submitted 1.0.3 prescription remains a comparable exposure and previous plan at the next start", () => {
+  const app = runtime({ show: true });
+  const model = archivedModel(app);
+  const stored = JSON.stringify(model.sessions[0].coachingPrescription);
+  start(app, model);
+  const current = app.prescription();
+  assert.deepEqual(current.exercises[0].comparisonExposureIds, ["coach-session:coach-exercise"]);
+  assert.deepEqual(current.sets[0].anchor, { load: 100, unit: "lb", reps: 11 }, "Seed comes from archived comparable actuals");
+  app.assign("currentExercise", app.get().exercises.find((exercise) => exercise.sessionId === app.run("activeWorkoutId")));
+  app.assign("stable", frozen(app, model.templates[0].exercises[0]));
+  const collected = plain(app.run("collectCoachHistory(data,currentExercise,stable,activeWorkoutSession().createdAt)"));
+  assert.deepEqual(collected.history.map((entry) => entry.exposureId), ["coach-session:coach-exercise"]);
+  assert.deepEqual(collected.state, {
+    deteriorationEpisode: archivedStart.exercises[0].deteriorationEpisode,
+    addedSetExperiment: archivedStart.exercises[0].addedSetExperiment
+  });
+  const previous = plain(app.run("previousCoachPrescriptions(activeWorkoutSession(),activeWorkoutSession().coachingPrescription,data)"));
+  assert.equal(previous.length, 1);
+  assert.equal(JSON.stringify(previous[0]), stored, "Previous-plan comparison keeps the archived record");
+  assert.equal(JSON.stringify(app.get().sessions.find((session) => session.id === "coach-session").coachingPrescription), stored);
+});
+
+test("an active archived plan exposes no targets and replay failure suspends the session while logging continues", () => {
+  const app = runtime({ show: true });
+  app.set(archivedModel(app, false), "coach-session");
+  const stored = JSON.stringify(app.prescription());
+  assert.deepEqual(projection(app), { visible: false, reason: "archived_prescription" }, "Targets hide before the first new fact");
+  assert.equal(app.run("validateSessionCoachingPrescription(activeWorkoutSession()).archived"), true);
+  app.run("this.archivedReplayCalls=0;this.currentRevise=window.ComprehensiveFitnessCoach.reviseAfterSet;window.ComprehensiveFitnessCoach={...window.ComprehensiveFitnessCoach,reviseAfterSet(p,s,h){archivedReplayCalls++;return currentRevise(p,s,h)}}");
+  const rows = activeRows(app);
+  complete(app, rows[0].id, { load: 100, reps: 11, rpe: 9 });
+  assert.equal(activeRows(app)[0].completed, true);
+  assert.equal(activeRows(app)[0].reps, 11);
+  assert.equal(JSON.stringify(app.prescription()), stored, "Frozen archived JSON survives the failing replay");
+  assert.deepEqual(plain(app.run("activeWorkoutSession().coachingSuspensions")), [
+    { scope: "session", reason: "evaluation_failed", at: "2026-10-31T10:00:00.000Z" }
+  ]);
+  assert.ok(app.run("coachRecoveryDiagnostics.some(entry=>entry.boundary==='coach_replay'&&entry.code==='coach_evaluation_failed')"));
+  assert.equal(app.context.archivedReplayCalls, 1, "The existing replay catch handles the archived TypeError once");
+  complete(app, rows[1].id, { load: 100, reps: 10, rpe: 8 });
+  assert.equal(activeRows(app)[1].completed, true, "Logging continues after the session suspension");
+  assert.equal(app.context.archivedReplayCalls, 1, "Suspended coaching never retries an archived plan");
+  assert.equal(JSON.stringify(app.prescription()), stored);
+  assert.equal(projection(app).visible, false);
+  backup.validateCoachData(app.get());
+});
+
 
 test("stable roles freeze all signature fields, explicit units/defaults and canonical ordering", () => {
   const app = runtime();
@@ -396,7 +470,15 @@ test("real Loaded Bar bench scenario reproduces all engine targets and reason te
     assert.ok(coach.validatePrescription(prescription).ok);
     if (index === 1 || index === 2) assert.equal(projection(app).exercises[0].reasonText, expected.reasonText);
   }
-  assert.deepEqual(prescription.exercises[0].revisionReplay.facts.map((fact) => fact.completionOrder), [1, 2, 3, 4]);
+  const facts = prescription.exercises[0].revisionReplay.facts;
+  const actualRows = activeRows(app);
+  const completionFacts = [...facts].sort((a, b) => actualRows.find((row) => row.id === a.setId).completionOrder
+    - actualRows.find((row) => row.id === b.setId).completionOrder);
+  // First edits also consume engine ordinals; app completion order is relative.
+  for (let index = 0; index < completionFacts.length; index += 1) {
+    assert.ok(completionFacts[index].freezeOrder <= completionFacts[index].completionOrder);
+    if (index) assert.ok(completionFacts[index - 1].completionOrder < completionFacts[index].completionOrder);
+  }
   assert.deepEqual(prescription.exercises[0].revisionReplay.facts.map((fact) => fact.prescribedTarget), scenario.factsLogged.map((fact) => fact.prescribedTarget));
   const ids = prescription.sets.flatMap((row) => row.revisions.map((revision) => revision.revisionId));
   assert.equal(new Set(ids).size, ids.length);
@@ -411,7 +493,9 @@ test("completion is idempotent, reopen/recomplete and skip/unskip replay, first 
   app.run("completingSetIds.clear();toggleSetCompletion(testSetId)");
   assert.equal(activeRows(app)[0].completed, false);
   app.run("completingSetIds.clear();toggleSetCompletion(testSetId)");
-  assert.equal(app.prescription().exercises[0].revisionReplay.facts[0].completionOrder, 1);
+  const recompleted = app.prescription().exercises[0].revisionReplay.facts[0];
+  assert.ok(Number.isSafeInteger(recompleted.completionOrder));
+  assert.ok(recompleted.freezeOrder <= recompleted.completionOrder);
   complete(app, rows[1].id, scenario.factsLogged[1]);
   app.context.testSetId = rows[2].id;
   app.run("toggleSetSkipped(testSetId)");
@@ -874,8 +958,322 @@ test("review integration gate: strict import round-trips explicit ambiguous role
   }
 });
 
+function previewRoutine() {
+  return routine({ sets: 2, reps: 10, repMin: 8, repMax: 12,
+    setTypes: [{ id: "preview-role", type: "straight", setCount: 2, repMin: 8, repMax: 12,
+      rpeMin: 7, rpeMax: 9, restSeconds: 90, increment: 5, incrementUnit: "lb",
+      defaultLoad: { value: 100, unit: "lb" }, defaultReps: 10 }] });
+}
+
+function setCoachDate(app, date) {
+  app.context.coachTestDate = date;
+  app.run("isoNow=()=>coachTestDate+'T10:00:00.000Z';todayIso=()=>coachTestDate;");
+}
+
+function previewModel(app, mode = "shadow") {
+  const model = base(app, previewRoutine(), mode); app.set(model);
+  addPrior(app, model, "2026-10-20", Array(2).fill({ load: 100, reps: 10, rpe: 8 }));
+  addPrior(app, model, "2026-10-25", Array(2).fill({ load: 100, reps: 10, rpe: 8 }));
+  return model;
+}
+
+function assertStoredPreviewMatchesStart(stored, next) {
+  for (const old of stored.exercises) {
+    const preview = old.nextAction.nextSession;
+    if (!preview) continue;
+    const stable = stored.stableTargets.find((item) => item.exerciseId === old.exerciseId);
+    const same = next.stableTargets.find((item) => item.variantIdentity === stable.variantIdentity && item.targetVersion === stable.targetVersion);
+    assert(same);
+    const exercise = next.exercises.find((item) => item.exerciseId === same.exerciseId);
+    const targets = next.sets.filter((row) => row.exerciseId === same.exerciseId && row.target && !["warmup", "drop", "deload", "unknown"].includes(row.role))
+      .sort((a, b) => a.sequenceIndex - b.sequenceIndex).map((row) => ({ role: row.role, position: row.position, ...row.anchor }));
+    assert.deepEqual(preview.targets, targets);
+    assert.deepEqual(preview.codes, exercise.sessionStart.codes);
+    assert.equal(preview.plannedSetCount, exercise.plannedSetCount);
+  }
+}
+
+function submitCoachWorkout(app) {
+  const sessionId = app.run("activeWorkoutId");
+  app.context.submittingCoachId = sessionId;
+  app.run("submitWorkout(submittingCoachId)");
+  const saved = app.get().sessions.find((session) => session.id === sessionId);
+  assert.equal(saved.submitted, true, "The real submission writer completes");
+  return saved;
+}
+
+test("completion and submission previews agree with the next real start for progression and hold", () => {
+  for (const [reps, rpe, expected] of [[11, 8, 12], [10, 9, 10]]) {
+    const app = runtime(); start(app, previewModel(app));
+    for (const row of activeRows(app)) complete(app, row.id, { load: 100, reps, rpe });
+    assert.equal(app.prescription().exercises[0].nextAction.nextSession.targets[0].reps, expected);
+    const saved = submitCoachWorkout(app);
+    const frozen = JSON.stringify(saved.coachingPrescription);
+    setCoachDate(app, "2026-11-02"); start(app, app.get());
+    assertStoredPreviewMatchesStart(saved.coachingPrescription, app.prescription());
+    assert.equal(JSON.stringify(app.get().sessions.find((session) => session.id === saved.id).coachingPrescription), frozen);
+  }
+});
+
+test("preview exposure facts match submitted history for missing RPE and user-added working rows", () => {
+  for (const extra of [false, true]) {
+    const app = runtime(); start(app, previewModel(app));
+    const rows = activeRows(app);
+    if (extra) {
+      for (const row of rows) { app.context.testSetId = row.id; app.run("toggleSetSkipped(testSetId)"); }
+      app.context.testExerciseId = rows[0].exerciseId; app.run("addSet(testExerciseId,true)");
+      const added = activeRows(app).find((row) => !rows.some((old) => old.id === row.id));
+      assert(added);
+      complete(app, added.id, { load: 100, reps: 10, rpe: 9 });
+    } else for (const row of rows) {
+      setActual(app, row.id, { weight: 100, weightUnit: "lb", reps: 9, targetReps: 9, rpe: "", rpeSource: "unknown", loadSource: "entered", repsSource: "entered" });
+      app.run("completingSetIds.clear();toggleSetCompletion(testSetId)");
+    }
+    const before = app.get();
+    const current = before.sessions.find((item) => item.id === app.run("activeWorkoutId"));
+    app.assign("currentForExposure", current);
+    app.assign("currentActualRows", before.sets.filter((row) => row.exerciseId === rows[0].exerciseId));
+    const expectedFacts = plain(app.run("coachExposureSets(currentActualRows,currentForExposure.coachingPrescription.sets,currentForExposure.coachingPrescription.stableTargets[0].resistanceType)"));
+    if (extra) assert(expectedFacts.some((row) => row.position >= 2 && row.completed), "Extra fixed positions reach preview history");
+    else {
+      assert(expectedFacts.every((row) => row.targetReps === 9));
+      assert(current.coachingPrescription.exercises[0].revisionReplay.facts.every((fact) => fact.prescribedTarget.reps !== 9), "Shown targets differ from history targetReps in this regression");
+    }
+    const saved = submitCoachWorkout(app);
+    assert(saved.coachingPrescription.exercises[0].nextAction.nextSession);
+    if (!extra) assert.equal(saved.coachingPrescription.exercises[0].nextAction.nextSession.targets[0].reps, 10);
+    setCoachDate(app, "2026-11-02"); start(app, app.get());
+    assertStoredPreviewMatchesStart(saved.coachingPrescription, app.prescription());
+    app.assign("newExercise", app.get().exercises.find((item) => item.sessionId === app.run("activeWorkoutId")));
+    app.assign("newStable", app.prescription().stableTargets[0]);
+    const realHistory = plain(app.run("collectCoachHistory(data,newExercise,newStable,activeWorkoutSession().createdAt).history"));
+    assert.deepEqual(realHistory.find((item) => item.exposureId === saved.id + ":" + rows[0].exerciseId).sets, expectedFacts);
+  }
+});
+
+test("deload exclusion and an intervening injury explain when a stored preview does not apply", () => {
+  const deload = runtime(); start(deload, previewModel(deload));
+  const rows = activeRows(deload); deload.context.testExerciseId = rows[0].exerciseId;
+  deload.run("setExerciseDeload(testExerciseId,true)");
+  for (const row of rows) complete(deload, row.id, { load: 50, reps: 8, rpe: 7 });
+  const excluded = submitCoachWorkout(deload);
+  assert.equal(excluded.coachingPrescription.exercises[0].nextAction.nextSession, null);
+  setCoachDate(deload, "2026-11-02"); start(deload, deload.get());
+  assert(!deload.prescription().exercises[0].comparisonExposureIds.some((id) => id.startsWith(excluded.id + ":")));
+  assert.equal(deload.prescription().sets[0].anchor.load, 100);
+  const injury = runtime(); start(injury, previewModel(injury));
+  for (const row of activeRows(injury)) complete(injury, row.id, { load: 100, reps: 11, rpe: 8 });
+  const saved = submitCoachWorkout(injury);
+  assert.equal(saved.coachingPrescription.exercises[0].nextAction.nextSession.targets[0].reps, 12);
+  setCoachDate(injury, "2026-11-01");
+  assert(injury.run("recordInjurySkip('routine',todayIso())"), "Record the injury through the real writer");
+  setCoachDate(injury, "2026-11-02"); start(injury, injury.get());
+  assert(injury.prescription().exercises[0].codes.includes("injury_reentry"));
+  assert.equal(injury.prescription().sets[0].anchor.reps, 11, "Injury repeats actual work instead of the preview's increase");
+});
+
+test("preview is lazy and ordinary typing only invalidates stale guidance", () => {
+  const app = runtime(); start(app, previewModel(app));
+  app.run("this.previewCalls=0;this.historyBuilds=0;this.previewOriginal=window.ComprehensiveFitnessCoach.previewNextSession;window.ComprehensiveFitnessCoach={...window.ComprehensiveFitnessCoach,previewNextSession(...args){previewCalls++;return previewOriginal(...args)}};this.historyOriginal=coachHistoryIndex;coachHistoryIndex=(...args)=>{historyBuilds++;return historyOriginal(...args)};");
+  const rows = activeRows(app);
+  complete(app, rows[0].id, { load: 100, reps: 11, rpe: 8 });
+  assert.equal(app.context.previewCalls, 0); assert.equal(app.context.historyBuilds, 0);
+  complete(app, rows[1].id, { load: 100, reps: 11, rpe: 8 });
+  assert.equal(app.context.previewCalls, 1); assert.equal(app.context.historyBuilds, 1);
+  assert.equal(app.prescription().exercises[0].nextAction.nextSession.targets[0].reps, 12);
+  app.context.testSetId = rows[1].id; app.run("patchSetValue(testSetId,'reps','10',false)");
+  assert.equal(app.context.previewCalls, 1); assert.equal(app.context.historyBuilds, 1, "Completed-row typing does not rebuild history");
+  assert.equal(app.prescription().exercises[0].nextAction.nextSession, null);
+  app.run("previewSessionCoaching(data,activeWorkoutId,{final:false,exerciseIds:[]})");
+  assert.equal(app.context.historyBuilds, 1, "No candidate means no history index");
+});
+
+test("live routine rep-range edits suppress preview while the current workout stays frozen", () => {
+  const app = runtime(); start(app, previewModel(app));
+  const rows = activeRows(app);
+  const frozenTargets = plain(app.prescription().stableTargets);
+  const anchors = app.prescription().sets.map((row) => row.anchor);
+  complete(app, rows[0].id, { load: 100, reps: 11, rpe: 8 });
+  app.run("data.templates[0].exercises[0].repMax=20;data.templates[0].exercises[0].setTypes[0].repMax=20;");
+  complete(app, rows[1].id, { load: 100, reps: 11, rpe: 8 });
+  assert.equal(app.prescription().exercises[0].nextAction.nextSession, null, "Edited live targets invalidate the preview before submission");
+  const saved = submitCoachWorkout(app);
+  assert.equal(saved.coachingPrescription.exercises[0].nextAction.nextSession, null);
+  assert.deepEqual(saved.coachingPrescription.stableTargets, frozenTargets);
+  assert.deepEqual(saved.coachingPrescription.sets.map((row) => row.anchor), anchors);
+  setCoachDate(app, "2026-11-02"); start(app, app.get());
+  assert.deepEqual(app.prescription().exercises[0].sessionStart.codes, ["seed"]);
+  assert.deepEqual(app.prescription().sets.map((row) => row.anchor), Array(2).fill({ load: 100, unit: "lb", reps: 10 }));
+});
+
+test("submit clears an existing preview after a live routine edit without history or engine work", () => {
+  const edits = {
+    range: "data.templates[0].exercises[0].setTypes[0].repMax=20",
+    variant: "data.templates[0].exercises[0].performanceExerciseId='custom:other'",
+    resistance: "data.templates[0].exercises[0].resistanceType='bodyweight'",
+    duplicate: "data.templates[0].exercises.push({...data.templates[0].exercises[0],id:'duplicate-variant'})",
+    missing: "data.templates=[{...data.templates[0],id:'another-routine'}]"
+  };
+  for (const [change, edit] of Object.entries(edits)) {
+    const app = runtime(); start(app, previewModel(app));
+    for (const row of activeRows(app)) complete(app, row.id, { load: 100, reps: 11, rpe: 8 });
+    assert(app.prescription().exercises[0].nextAction.nextSession);
+    app.run("this.previewCalls=0;this.historyBuilds=0;this.previewOriginal=window.ComprehensiveFitnessCoach.previewNextSession;window.ComprehensiveFitnessCoach={...window.ComprehensiveFitnessCoach,previewNextSession(...args){previewCalls++;return previewOriginal(...args)}};this.historyOriginal=coachHistoryIndex;coachHistoryIndex=(...args)=>{historyBuilds++;return historyOriginal(...args)};");
+    app.run(edit);
+    const saved = submitCoachWorkout(app);
+    assert.equal(saved.coachingPrescription.exercises[0].nextAction.nextSession, null, change + ": Submit clears a preview that the edited routine cannot fulfill");
+    assert.equal(app.context.previewCalls, 0, change);
+    assert.equal(app.context.historyBuilds, 0, change);
+  }
+});
+
+test("live preview compatibility matches unique variants after routine exercises are reordered", () => {
+  const app = runtime(); const template = previewRoutine();
+  const other = plain(template.exercises[0]);
+  other.id = "other-template"; other.name = "Synthetic Row"; other.performanceExerciseId = "custom:row";
+  other.setTypes[0].id = "other-role"; other.setTypes[0].defaultReps = 8;
+  template.exercises.push(other);
+  start(app, base(app, template));
+  const exercise = app.get().exercises.find((item) => item.sessionId === app.run("activeWorkoutId"));
+  app.run("data.templates[0].exercises.reverse()");
+  for (const row of activeRows(app).filter((item) => item.exerciseId === exercise.id)) complete(app, row.id, { load: 100, reps: 11, rpe: 8 });
+  assert(app.prescription().exercises.find((item) => item.exerciseId === exercise.id).nextAction.nextSession,
+    "A reorder does not change the matched variant's frozen target version");
+});
+
+test("next-preview failure records a bounded diagnostic without suspension, save cancellation or blocked submission", () => {
+  const app = runtime(); start(app, previewModel(app));
+  app.run("window.ComprehensiveFitnessCoach={...window.ComprehensiveFitnessCoach,previewNextSession(){throw new Error('synthetic private observation')}};this.cancelledSaves=0;cancelPendingDataSave=()=>{cancelledSaves++};");
+  for (const row of activeRows(app)) complete(app, row.id, { load: 100, reps: 11, rpe: 8 });
+  assert.equal(app.prescription().exercises[0].nextAction.nextSession, null);
+  assert.equal(app.run("activeWorkoutSession().coachingSuspensions?.length||0"), 0);
+  assert.equal(app.run("coachRecoveryPending"), false);
+  assert.equal(app.context.cancelledSaves, 0);
+  const saved = submitCoachWorkout(app);
+  assert.equal(saved.coachingPrescription.exercises[0].nextAction.nextSession, null);
+  assert.equal(saved.coachingSuspensions?.length || 0, 0);
+  const diagnostics = plain(app.run("coachRecoveryDiagnostics.filter(entry=>entry.boundary==='coach_preview_next')"));
+  assert.equal(diagnostics.length, 2);
+  assert(diagnostics.every((entry) => entry.code === "coach_evaluation_failed" && entry.count === 1));
+  assert(!JSON.stringify(diagnostics).includes("private observation"));
+});
+
+test("preview guards avoid history work for off, archived, submitted, edited and suspended sessions", () => {
+  const app = runtime(); start(app, previewModel(app));
+  for (const row of activeRows(app)) complete(app, row.id, { load: 100, reps: 11, rpe: 8 });
+  const completed = app.get();
+  const activeId = app.run("activeWorkoutId");
+  app.run("this.previewGuardCalls=0;this.previewGuardIndexes=0;this.guardPreview=window.ComprehensiveFitnessCoach.previewNextSession;window.ComprehensiveFitnessCoach={...window.ComprehensiveFitnessCoach,previewNextSession(...args){previewGuardCalls++;return guardPreview(...args)}};this.guardIndex=coachHistoryIndex;coachHistoryIndex=(...args)=>{previewGuardIndexes++;return guardIndex(...args)};");
+  for (const condition of ["off", "submitted", "history", "session", "exercise", "archived"]) {
+    const model = condition === "archived" ? archivedModel(app, false) : plain(completed);
+    const session = model.sessions.find((item) => item.id === (condition === "archived" ? "coach-session" : activeId));
+    if (condition === "off") model.settings.coachMode = "off";
+    if (condition === "submitted") { session.submitted = true; session.workoutState = "completed"; }
+    if (condition === "session") session.coachingSuspensions = [{ scope: "session", reason: "evaluation_failed", at: "2026-10-31T10:00:00Z" }];
+    if (condition === "exercise") session.coachingSuspensions = [{ scope: "exercise", exerciseId: session.coachingPrescription.exercises[0].exerciseId, reason: "evaluation_failed", at: "2026-10-31T10:00:00Z" }];
+    app.set(model, session.id);
+    if (condition === "history") app.run("historyEditFlow={sessionId:activeWorkoutId}");
+    const before = JSON.stringify(app.prescription());
+    app.run("data=previewSessionCoaching(data,activeWorkoutId,{final:true})");
+    assert.equal(JSON.stringify(app.prescription()), before, condition);
+    assert.equal(app.context.previewGuardCalls, 0, condition); assert.equal(app.context.previewGuardIndexes, 0, condition);
+  }
+});
+
+test("preview refresh preserves other completed and suspended scopes byte for byte", () => {
+  const app = runtime(); const template = previewRoutine();
+  template.exercises.push({ ...plain(template.exercises[0]), id: "other-template", name: "Synthetic Row", performanceExerciseId: "custom:row" });
+  start(app, base(app, template));
+  const exercises = app.get().exercises.filter((item) => item.sessionId === app.run("activeWorkoutId"));
+  const first = activeRows(app).filter((row) => row.exerciseId === exercises[0].id);
+  const second = activeRows(app).filter((row) => row.exerciseId === exercises[1].id);
+  for (const row of first) complete(app, row.id, { load: 100, reps: 10, rpe: 9 });
+  const saved = JSON.stringify(app.prescription().exercises[0]);
+  assert(app.prescription().exercises[0].nextAction.nextSession);
+  for (const row of second) complete(app, row.id, { load: 100, reps: 10, rpe: 9 });
+  assert.equal(JSON.stringify(app.prescription().exercises[0]), saved, "A second exercise's preview cannot clear the first");
+  app.context.testExerciseId = exercises[0].id; app.run("setExerciseDeload(testExerciseId,true)");
+  const suspended = JSON.stringify(app.prescription().exercises[0]);
+  app.context.testSetId = second[1].id;
+  app.run("completingSetIds.clear();toggleSetCompletion(testSetId);completingSetIds.clear();toggleSetCompletion(testSetId)");
+  assert.equal(JSON.stringify(app.prescription().exercises[0]), suspended, "Suspended bounds and both nextAction fields stay frozen");
+  const final = submitCoachWorkout(app).coachingPrescription;
+  assert.equal(JSON.stringify(final.exercises[0]), suspended, "Final preview also preserves the suspended scope");
+});
+
+test("changes to a user-added row discard an old preview until submission without rebuilding history", () => {
+  const app = runtime(); start(app, previewModel(app));
+  const rows = activeRows(app);
+  for (const row of rows) complete(app, row.id, { load: 100, reps: 11, rpe: 8 });
+  assert(app.prescription().exercises[0].nextAction.nextSession);
+  app.run("this.extraIndexes=0;this.extraIndex=coachHistoryIndex;coachHistoryIndex=(...args)=>{extraIndexes++;return extraIndex(...args)}");
+  app.context.testExerciseId = rows[0].exerciseId; app.run("addSet(testExerciseId,true)");
+  const extra = activeRows(app).find((row) => !rows.some((old) => old.id === row.id));
+  complete(app, extra.id, { load: 100, reps: 7, rpe: 9 });
+  assert.equal(app.prescription().exercises[0].nextAction.nextSession, null);
+  assert.equal(app.context.extraIndexes, 0, "An unplanned fact is not a planned replay evaluation");
+  assert(submitCoachWorkout(app).coachingPrescription.exercises[0].nextAction.nextSession);
+  assert.equal(app.context.extraIndexes, 1);
+});
+
+test("recorded assistance flags unchanged-load outliers and its preview agrees with the next real start", () => {
+  const app = runtime();
+  const template = previewRoutine();
+  template.exercises[0].name = "Synthetic Assisted Pull-up";
+  template.exercises[0].performanceExerciseId = "custom:assisted-pull-up";
+  template.exercises[0].resistanceType = "assisted_bodyweight";
+  const model = base(app, template); app.set(model);
+  for (let index = 0; index < 10; index += 1) addPrior(app, model, "2026-10-" + String(index + 10).padStart(2, "0"),
+    Array(2).fill({ load: 50, assistanceLoad: 50, reps: 10, rpe: 10 }));
+  start(app, model);
+  const rows = activeRows(app);
+  setActual(app, rows[0].id, { weight: 50, assistanceLoad: 50, weightUnit: "lb", reps: 1, rpe: 9,
+    loadSource: "entered", repsSource: "entered", rpeSource: "typed" });
+  app.run("completingSetIds.clear();toggleSetCompletion(testSetId)");
+  const flag = app.prescription().exercises[0].bounds.flags.find((item) => item.setId === rows[0].id);
+  assert(flag, "Unchanged recorded assistance must be comparable to its stored reference");
+  assert.equal(flag.metric, "vs_last"); assert.equal(flag.direction, "below");
+  assert.equal(app.prescription().exercises[0].bounds.reference[0].load, 50);
+  setActual(app, rows[1].id, { weight: 50, assistanceLoad: 50, weightUnit: "lb", reps: 10, rpe: 9,
+    loadSource: "entered", repsSource: "entered", rpeSource: "typed" });
+  app.run("completingSetIds.clear();toggleSetCompletion(testSetId)");
+  assert(app.prescription().exercises[0].nextAction.nextSession);
+  const saved = submitCoachWorkout(app);
+  setCoachDate(app, "2026-11-02"); start(app, app.get());
+  assertStoredPreviewMatchesStart(saved.coachingPrescription, app.prescription());
+  assert(app.prescription().exercises[0].bounds.reference.every((item) => item.load === 50 && item.unit === "lb"));
+
+  const changed = runtime(); start(changed, model);
+  const changedRow = activeRows(changed)[0];
+  setActual(changed, changedRow.id, { weight: 40, assistanceLoad: 40, weightUnit: "lb", reps: 1, rpe: 9,
+    loadSource: "entered", repsSource: "entered", rpeSource: "typed" });
+  changed.run("completingSetIds.clear();toggleSetCompletion(testSetId)");
+  assert(!changed.prescription().exercises[0].bounds.flags.some((item) => item.setId === changedRow.id && item.metric === "vs_last"),
+    "Changed assistance is never compared by assistance arithmetic");
+});
+
+test("historical injury skips survive the app preview exposure and agree with the next real start", () => {
+  const app = runtime(); const model = base(app, previewRoutine()); app.set(model);
+  addPrior(app, model, "2026-01-01", Array(2).fill({ load: 100, reps: 12, rpe: 9 }));
+  addPrior(app, model, "2026-01-02", Array(2).fill({ load: 100, reps: 10, rpe: 9 }));
+  model.skippedSessions.push({ id: "historical-injury", date: "2026-01-03", routineId: "routine",
+    routineName: model.templates[0].name, dayId: "saturday", reason: "injury", createdAt: "2026-01-03T12:00:00Z" });
+  setCoachDate(app, "2026-01-04"); start(app, model);
+  assert(app.prescription().exercises[0].codes.includes("injury_reentry"));
+  for (const row of activeRows(app)) complete(app, row.id, { load: 100, reps: 8, rpe: 9 });
+  const saved = submitCoachWorkout(app);
+  const preview = saved.coachingPrescription.exercises[0].nextAction.nextSession;
+  assert(preview);
+  setCoachDate(app, "2026-01-05"); start(app, app.get());
+  assert.equal(app.prescription().exercises[0].deteriorationEpisode.active, false);
+  assert.equal(app.prescription().exercises[0].plannedSetCount, 2);
+  assert.deepEqual(preview.codes, app.prescription().exercises[0].sessionStart.codes,
+    "The Jan4 injury return must not become an invented second deterioration comparison");
+  assertStoredPreviewMatchesStart(saved.coachingPrescription, app.prescription());
+});
+
 test("start with 150 synthetic proven sessions completes under 200 ms", () => {
-  const app = runtime(); const model = base(app); app.set(model);
+  const app = runtime({ show: true }); const model = base(app, routine(), "show"); app.set(model);
   for (let index = 0; index < 150; index += 1) {
     const date = new Date(Date.UTC(2026, 4, 1 + index)).toISOString().slice(0, 10);
     addPrior(app, model, date, Array(4).fill({ load: 185, reps: 9, rpe: 9 }));
@@ -891,6 +1289,14 @@ test("start with 150 synthetic proven sessions completes under 200 ms", () => {
   assert.ok(app.prescription()); assert.equal(app.prescription().exercises[0].comparisonExposureIds.length, 150);
   assert.ok(elapsed < 200, `150-session start took ${elapsed.toFixed(1)} ms (${JSON.stringify(app.context.coachTimings)})`);
   console.log(`150-session start: ${elapsed.toFixed(1)} ms`);
+  const rows = activeRows(app);
+  for (const row of rows.slice(0, -1)) complete(app, row.id, { load: 185, reps: 9, rpe: 9 });
+  const last = rows.at(-1);
+  setActual(app, last.id, { weight: 185, weightUnit: "lb", reps: 9, rpe: 9, loadSource: "entered", repsSource: "entered", rpeSource: "typed" });
+  const completing = performance.now(); app.run("completingSetIds.clear();toggleSetCompletion(testSetId)");
+  const completionElapsed = performance.now() - completing;
+  assert(app.prescription().exercises[0].nextAction.nextSession, "Measured completion really produced a preview");
+  console.log("150-session completion with preview: " + completionElapsed.toFixed(1) + " ms (" + (completionElapsed > elapsed ? "slower" : "faster") + " than start)");
 });
 
 async function main() {

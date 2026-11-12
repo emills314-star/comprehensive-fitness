@@ -1,6 +1,6 @@
 # Loaded Bar: UI spec for coach v1
 
-> **Status:** PARTIALLY IMPLEMENTED locally. Active-workout equipment, table, rest and deload presentation and history/progress deload views exist; coach targets remain hidden behind the closed gate. Today and Settings are implemented locally; Last night and the bounds flag are PLANNED. The owner reports synchronized packaging and a passing 29-asset PWA check; full Playwright, visual acceptance and physical-device verification remain pending.
+> **Status:** PARTIALLY IMPLEMENTED locally. Active-workout equipment, table, rest and deload presentation and history/progress deload views exist; coach targets remain hidden behind the closed gate. Today and Settings are implemented locally; Last night is PLANNED. The bounds flag and next-action text were built on 2026-11-12 under D-030 (text only, hidden behind the gate). The owner reports synchronized packaging and a passing 29-asset PWA check; full Playwright, visual acceptance and physical-device verification remain pending.
 > This spec maps the concept onto the engine that actually exists, and it is the input to
 > Step 4 (the Strong-style set table) in the coach build.
 > **Governing contract:** [`docs/redesign/coach/COACH_V1_CONTRACT.md`](../docs/redesign/coach/COACH_V1_CONTRACT.md)
@@ -31,6 +31,14 @@ narrower, and the UI must show only what it decides.
 Rendering the full concept flag would need an engine change: a calibrated per-lift
 set-to-set-drop baseline and a back-off rule beyond one step. Decided 2026-11-02: v1 ships
 without it, and it becomes the first engine upgrade after replay calibration (§6.3).
+
+> **Superseded in part by D-030 (2026-11-12).** At Erik's request the engine now computes an
+> outside-your-normal flag and suggested next actions (contract §5A, §5B). Rows 1, 2 and 4 of
+> the table above change as follows: a statistical flag exists (against his own recent history
+> for that lift, not a σ readout); a `below` flag can carry one advisory proposal for the next
+> set (a lighter load, at most 15% down) or suggest treating the remaining sets as optional;
+> there is still no option sheet, and the proposal never moves a target on its own. Recovery
+> is still never a reason. Everything stays hidden behind the closed gate until calibration.
 
 ## 3. Screens
 

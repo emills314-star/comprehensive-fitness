@@ -516,7 +516,9 @@
           if (restNavigationState?.workoutId === sessionId) restNavigationState = { ...restNavigationState, status: "submitted", updatedAt: isoNow() };
           const prs = submitWorkoutPrs(session);
           const submittedAt = isoNow();
-          const completedSession = { ...session, submitted: true, workoutStarted: false, workoutState: "completed", completedAt: session.date, submittedAt, prs, updatedAt: submittedAt };
+          const previewedModel = previewSessionCoaching({ ...data, sessions: data.sessions.map((item) => item.id === session.id ? session : item) }, session.id, { at: submittedAt, final: true });
+          const previewedSession = previewedModel.sessions.find((item) => item.id === session.id);
+          const completedSession = { ...previewedSession, submitted: true, workoutStarted: false, workoutState: "completed", completedAt: session.date, submittedAt, prs, updatedAt: submittedAt };
           const workoutAnalysis = calculateWorkoutAnalysis(completedSession, { prs });
           pendingSubmitSessionId = "";
           completedSummarySessionId = session.id;
@@ -524,7 +526,7 @@
             activeWorkoutId = "";
             clearActiveWorkoutDraft();
           }
-          commit({ ...data, sessions: data.sessions.map((item) => item.id === session.id ? { ...completedSession, workoutAnalysis } : item) });
+          commit({ ...previewedModel, sessions: previewedModel.sessions.map((item) => item.id === session.id ? { ...completedSession, workoutAnalysis } : item) });
         } finally {
           workoutSubmissionsInProgress.delete(sessionId);
         }

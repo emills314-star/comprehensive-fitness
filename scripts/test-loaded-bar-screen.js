@@ -298,6 +298,104 @@ test("rep pips are aria-hidden visual output and fill only as reps are typed", (
   assert.match(focus(app), /data-action="set-reps"/);
 });
 
+function advisoryScreen({ show = true, mode = "show", preview = false } = {}) {
+  const app = screenApp({ show, mode: mode === "off" ? "shadow" : mode });
+  app.run("(function(){ const previous=activeWorkoutSession().coachingPrescription; const stable=previous.stableTargets[0]; const role={...stable.roles[0],rMin:8,rMax:25,increment:{value:5,unit:'lb'},defaultLoad:{value:100,unit:'lb'},defaultReps:10};this.advisoryInput={sessionId:activeWorkoutId,evaluationId:'screen-advisory',createdAt:activeWorkoutSession().createdAt,date:activeWorkoutSession().date,exercises:[{exerciseId:stable.exerciseId,variantIdentity:stable.variantIdentity,resistanceType:stable.resistanceType,targetVersion:window.ComprehensiveFitnessCoach.stableDigest({roles:[role]}),roles:[role],sets:previous.sets.map(row=>({setId:row.setId,role:row.role,position:row.position,sequenceIndex:row.sequenceIndex})),history:Array.from({length:10},(_,index)=>({exposureId:'screen-prior-'+index,variantIdentity:stable.variantIdentity,targetVersion:window.ComprehensiveFitnessCoach.stableDigest({roles:[role]}),date:'2026-10-'+String(index+10).padStart(2,'0'),completed:true,sets:previous.sets.map((row,position)=>({setId:'screen-history-'+index+'-'+position,role:'straight',position,load:100,unit:'lb',reps:position?10:20,rpe:10,rpeSource:'typed',resistanceType:stable.resistanceType,completed:true}))}))}]};let plan=window.ComprehensiveFitnessCoach.prescribeSession(advisoryInput);plan=window.ComprehensiveFitnessCoach.reviseAfterSet(plan,{at:isoNow(),sets:[{setId:plan.sets[0].setId,completed:true,load:95,unit:'lb',reps:10,rpe:9,rpeSource:'typed'}]},plan.sets[0].setId);activeWorkoutSession().coachingPrescription=plan;})();");
+  if (preview) app.run("activeWorkoutSession().coachingPrescription=window.ComprehensiveFitnessCoach.previewNextSession(activeWorkoutSession().coachingPrescription,advisoryInput,{at:isoNow(),final:true,exposures:[{exerciseId,exposureId:activeWorkoutId+':'+exerciseId,date:activeWorkoutSession().date,isDeload:false,sessionIsDeload:false}]})");
+  if (mode === "off") app.run("data.settings.coachMode='off'");
+  const p = app.prescription();
+  assert.equal(p.exercises[0].nextAction.thisSession.code, "back_off_load");
+  assert.equal(p.exercises[0].bounds.flags[0].direction, "below");
+  return app;
+}
+
+function boundsSlot(html) { return html.match(/<div class="coach-bounds-slot" data-coach-bounds-slot(?: hidden)?>([^]*?)<\/div>/)?.[0]; }
+
+test("the closed activation gate and shadow/off keep advisory text empty and hidden", () => {
+  for (const settings of [{ show: false, mode: "show" }, { show: true, mode: "shadow" }, { show: true, mode: "off" }]) {
+    const app = advisoryScreen({ ...settings, preview: true });
+    assert.equal(boundsSlot(focus(app)), '<div class="coach-bounds-slot" data-coach-bounds-slot hidden></div>');
+    assert.doesNotMatch(focus(app), /your usual range|Suggest 95|Next session:/);
+  }
+});
+
+test("visible below flags and backoff suggestions render two escaped plain-text lines", () => {
+  const app = advisoryScreen();
+  const original = JSON.stringify(app.prescription());
+  const rendered = boundsSlot(focus(app));
+  assert(rendered && !rendered.includes(" hidden"));
+  assert.equal((rendered.match(/<p /g) || []).length, 2);
+  // Escape arbitrary channel copy at the presentation seam; stored advice stays engine-authored.
+  const projected = plain(app.run("coachingTargetsForSession(activeWorkoutSession()).exercises[0]"));
+  projected.flags[0].text = 'Below <usual> & "logged"';
+  projected.nextAction.thisSession.text = 'Suggest <95> lb & keep "9" reps.';
+  app.assign("escapedProjection", projected);
+  const html = app.run("renderLoadedBarCoachBounds(escapedProjection,escapedProjection.reasonText)");
+  assert.match(html, /class="coach-bounds-flag">Below &lt;usual&gt; &amp; &quot;logged&quot;<\/p>/);
+  assert.match(html, /class="coach-bounds-suggestion">Suggest &lt;95&gt; lb &amp; keep &quot;9&quot; reps\.<\/p>/);
+  assert.equal((html.match(/<p /g) || []).length, 2);
+  assert.doesNotMatch(html, /<usual>|<95>|<button|<svg|<section|badge|card/);
+  assert.equal(JSON.stringify(app.prescription()), original);
+});
+
+test("a stored next-session preview adds one quiet escaped line through the channel", () => {
+  const app = advisoryScreen({ preview: true });
+  app.run("activeWorkoutSession().coachingPrescription.exercises[0].nextAction.nextSession.text='Next session: <95> lb & steady.'");
+  const html = boundsSlot(focus(app));
+  assert.match(html, /class="coach-bounds-next">Next session: &lt;95&gt; lb &amp; steady\.<\/p>/);
+  assert.equal((html.match(/coach-bounds-next/g) || []).length, 1);
+  assert.equal((html.match(/<p /g) || []).length, 3);
+});
+
+test("revision-off hides flags and this-session advice while retaining a quiet next-session preview", () => {
+  const app = advisoryScreen({ preview: true });
+  const previewText = app.prescription().exercises[0].nextAction.nextSession.text;
+  app.run("data.settings.coachBetweenSetRevisions=false");
+  const html = boundsSlot(focus(app));
+  assert.doesNotMatch(html, /coach-bounds-flag|coach-bounds-suggestion/);
+  assert.match(html, /class="coach-bounds-next"/);
+  assert.equal((html.match(/<p /g) || []).length, 1);
+  assert.ok(html.includes(app.run("escapeHtml(activeWorkoutSession().coachingPrescription.exercises[0].nextAction.nextSession.text)")));
+  assert(previewText);
+});
+
+test("suspended exercise and session advisories render no slot content", () => {
+  for (const scope of ["exercise", "session"]) {
+    const app = advisoryScreen({ preview: true });
+    app.assign("advisorySuspension", { scope, ...(scope === "exercise" ? { exerciseId: app.context.exerciseId } : {}),
+      reason: "evaluation_failed", at: "2026-10-31T10:00:00Z" });
+    app.run("activeWorkoutSession().coachingSuspensions=[advisorySuspension]");
+    assert.equal(boundsSlot(focus(app)), '<div class="coach-bounds-slot" data-coach-bounds-slot hidden></div>');
+  }
+});
+
+test("follow-revision advice never duplicates its collar reason below a flag", () => {
+  const app = advisoryScreen();
+  app.run("activeWorkoutSession().coachingPrescription=window.ComprehensiveFitnessCoach.reviseAfterSet(window.ComprehensiveFitnessCoach.prescribeSession(advisoryInput),{at:isoNow(),sets:[{setId:advisoryInput.exercises[0].sets[0].setId,completed:true,load:100,unit:'lb',reps:10,rpe:9,rpeSource:'typed'}]},advisoryInput.exercises[0].sets[0].setId)");
+  assert.equal(app.prescription().exercises[0].nextAction.thisSession.code, "follow_revision");
+  assert.equal(app.prescription().exercises[0].bounds.flags[0].direction, "below");
+  const html = focus(app);
+  assert.match(html, /loaded-bar-collar-tag/);
+  assert.match(boundsSlot(html), /coach-bounds-flag/);
+  assert.doesNotMatch(boundsSlot(html), /coach-bounds-suggestion/);
+});
+
+test("advisory copy uses semantic amber and quiet text at AA contrast without reserving empty space", () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /\.coach-bounds-slot\[hidden\] \{ display: none; \}/);
+  assert.match(html, /\.coach-bounds-slot:not\(\[hidden\]\)/);
+  assert.match(html, /\.coach-bounds-flag, \.coach-bounds-suggestion \{ color: color-mix\(in srgb, var\(--amber\) 75%, var\(--text\)\); \}/);
+  assert.match(html, /\.coach-bounds-next \{ color: var\(--muted\); \}/);
+  const luminance = (rgb) => rgb.map((value) => value / 255).map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+    .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+  // Shipped --amber #b86610 and --text hsl(215 48% 14%), mixed in sRGB as the CSS specifies.
+  const text = [18.564, 32.844, 52.836];
+  const amber = [184, 102, 16].map((value, index) => value * .75 + text[index] * .25);
+  const muted = [94.248, 110.4048, 130.152];
+  assert((1.05 / (luminance(amber) + .05)) >= 4.5);
+  assert((1.05 / (luminance(muted) + .05)) >= 4.5);
+});
+
 test("bounds slot is empty, hidden and inert; definitions appear once in the page renderer", () => {
   const app = screenApp({ count: 4 }); const html = screen(app);
   assert.equal((html.match(/<div class="coach-bounds-slot" data-coach-bounds-slot hidden><\/div>/g) || []).length, 1);

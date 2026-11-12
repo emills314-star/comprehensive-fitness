@@ -1,0 +1,411 @@
+{
+  "contractVersion": "comprehensive-fitness-coach/1.0.0",
+  "createdAt": "2026-11-01T12:00:00Z",
+  "engineVersion": "comprehensive-fitness-coach-engine/1.0.4",
+  "evaluationId": "synthetic-104",
+  "exercises": [
+    {
+      "addedSetExperiment": [
+        {
+          "active": false,
+          "endedReason": null,
+          "excludedThroughExposureId": null,
+          "lastExposureId": null,
+          "remainingExposures": 0,
+          "role": "straight",
+          "startedAfterExposureId": null
+        }
+      ],
+      "codes": [
+        "seed"
+      ],
+      "comparisonExposureIds": [],
+      "deteriorationEpisode": {
+        "active": false,
+        "badStreak": 0,
+        "detectedExposureId": null,
+        "holdIssuedAfterExposureId": null,
+        "lastExposureId": null,
+        "reduced": false,
+        "stableExposures": 0
+      },
+      "exerciseId": "synthetic-104-exercise",
+      "increaseBlockedReasons": [],
+      "optionalSetIds": [],
+      "plannedSetCount": 4,
+      "reasonText": "Set 2: undo restored 100 lb x 10 reps and locked the row.",
+      "revisionReplay": {
+        "at": "2026-11-01T12:03:00Z",
+        "enabled": true,
+        "facts": [
+          {
+            "completed": true,
+            "completionOrder": 0,
+            "edited": false,
+            "editedTarget": null,
+            "freezeOrder": 0,
+            "load": 100,
+            "prescribedTarget": {
+              "load": 100,
+              "reps": 10,
+              "unit": "lb"
+            },
+            "reps": 12,
+            "rpe": 7,
+            "rpeSource": "typed",
+            "setId": "archive-104:synthetic-104-exercise:straight:0",
+            "skipped": false,
+            "unit": "lb"
+          },
+          {
+            "completed": false,
+            "completionOrder": null,
+            "edited": false,
+            "editedTarget": null,
+            "freezeOrder": null,
+            "load": null,
+            "prescribedTarget": null,
+            "reps": null,
+            "rpe": null,
+            "rpeSource": "unknown",
+            "setId": "archive-104:synthetic-104-exercise:straight:1",
+            "skipped": false,
+            "unit": null
+          },
+          {
+            "completed": false,
+            "completionOrder": null,
+            "edited": false,
+            "editedTarget": null,
+            "freezeOrder": 1,
+            "load": null,
+            "prescribedTarget": {
+              "load": 100,
+              "reps": 11,
+              "unit": "lb"
+            },
+            "reps": null,
+            "rpe": null,
+            "rpeSource": "unknown",
+            "setId": "archive-104:synthetic-104-exercise:straight:2",
+            "skipped": true,
+            "unit": null
+          },
+          {
+            "completed": false,
+            "completionOrder": null,
+            "edited": true,
+            "editedTarget": {
+              "load": 100,
+              "reps": 10,
+              "unit": "lb"
+            },
+            "freezeOrder": 2,
+            "load": null,
+            "prescribedTarget": null,
+            "reps": null,
+            "rpe": null,
+            "rpeSource": "unknown",
+            "setId": "archive-104:synthetic-104-exercise:straight:3",
+            "skipped": false,
+            "unit": null
+          }
+        ],
+        "factsDigest": "fnv1a64:b4da5719f8d5bd4c",
+        "generation": 3,
+        "undoLocks": [
+          {
+            "setId": "archive-104:synthetic-104-exercise:straight:1",
+            "target": {
+              "load": 100,
+              "reps": 10,
+              "unit": "lb"
+            }
+          }
+        ]
+      },
+      "sessionStart": {
+        "codes": [
+          "seed"
+        ],
+        "reasonText": "Routine seed: no comparable exposure is recorded."
+      },
+      "variantIdentity": "synthetic-104|external"
+    }
+  ],
+  "inputDigest": "fnv1a64:4d56dd2d88e6476f",
+  "parameterVersion": "comprehensive-fitness-coach-parameters/1.0.0",
+  "sets": [
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "synthetic-104-exercise",
+      "position": 0,
+      "revisions": [
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:0",
+          "at": "2026-11-01T12:01:00Z",
+          "code": "event_evaluated",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-1-1-fnv1a64:b275ab08a4c35aca",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:0",
+          "at": "2026-11-01T12:02:00Z",
+          "code": "event_evaluated",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-2-2-fnv1a64:b275ab08a4c35aca",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:0",
+          "at": "2026-11-01T12:03:00Z",
+          "code": "event_evaluated",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-3-2-fnv1a64:b275ab08a4c35aca",
+          "superseded": false,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        }
+      ],
+      "role": "straight",
+      "sequenceIndex": 0,
+      "setId": "archive-104:synthetic-104-exercise:straight:0",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "synthetic-104-exercise",
+      "position": 1,
+      "revisions": [
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:0",
+          "at": "2026-11-01T12:01:00Z",
+          "code": "add_reps",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-1-0-fnv1a64:b275ab08a4c35aca",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 11,
+            "unit": "lb"
+          },
+          "undone": true
+        },
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:1",
+          "at": "2026-11-01T12:02:00Z",
+          "code": "undo_lock",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": true,
+          "revisionId": "revision-0-2-0-fnv1a64:b275ab08a4c35aca",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:1",
+          "at": "2026-11-01T12:03:00Z",
+          "code": "undo_lock",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": true,
+          "revisionId": "revision-0-3-0-fnv1a64:b275ab08a4c35aca",
+          "superseded": false,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        }
+      ],
+      "role": "straight",
+      "sequenceIndex": 1,
+      "setId": "archive-104:synthetic-104-exercise:straight:1",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "synthetic-104-exercise",
+      "position": 2,
+      "revisions": [
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:0",
+          "at": "2026-11-01T12:02:00Z",
+          "code": "add_reps",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-2-1-fnv1a64:b275ab08a4c35aca",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 11,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "archive-104:synthetic-104-exercise:straight:0",
+          "at": "2026-11-01T12:03:00Z",
+          "code": "add_reps",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-3-1-fnv1a64:b275ab08a4c35aca",
+          "superseded": false,
+          "to": {
+            "load": 100,
+            "reps": 11,
+            "unit": "lb"
+          },
+          "undone": false
+        }
+      ],
+      "role": "straight",
+      "sequenceIndex": 2,
+      "setId": "archive-104:synthetic-104-exercise:straight:2",
+      "target": {
+        "load": 100,
+        "reps": 11,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "synthetic-104-exercise",
+      "position": 3,
+      "revisions": [],
+      "role": "straight",
+      "sequenceIndex": 3,
+      "setId": "archive-104:synthetic-104-exercise:straight:3",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    }
+  ],
+  "stableTargets": [
+    {
+      "exerciseId": "synthetic-104-exercise",
+      "resistanceType": "external",
+      "roles": [
+        {
+          "S": 4,
+          "defaultLoad": {
+            "unit": "lb",
+            "value": 100
+          },
+          "defaultReps": 10,
+          "eMax": 9,
+          "eMin": 7,
+          "increment": {
+            "unit": "lb",
+            "value": 5
+          },
+          "rMax": 12,
+          "rMin": 8,
+          "restSeconds": 120,
+          "role": "straight"
+        }
+      ],
+      "targetVersion": "synthetic-104-targets",
+      "variantIdentity": "synthetic-104|external"
+    }
+  ]
+}

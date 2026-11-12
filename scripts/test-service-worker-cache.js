@@ -54,7 +54,7 @@ assert.equal(timerWasCanceled("timer-1", 1001), true);
 assert.equal(timerWasCanceled("timer-1", 1000 + 26 * 60 * 60 * 1000 + 1), false);
 
 const source = fs.readFileSync("sw.js", "utf8");
-assert.match(source, /const CACHE_NAME = "comprehensive-fitness-pwa-v107";/, "Coach plumbing must advance the installed shell version");
+assert.match(source, /const CACHE_NAME = "comprehensive-fitness-pwa-v108";/, "Coach plumbing must advance the installed shell version");
 const packaging = fs.readFileSync("scripts/sync-web.ps1", "utf8");
 const verification = fs.readFileSync("scripts/verify-pwa.ps1", "utf8");
 const verificationList = verification.slice(verification.indexOf("$publicFiles = @("), verification.indexOf("$compatibilityAssets = @("));

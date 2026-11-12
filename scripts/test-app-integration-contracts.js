@@ -838,6 +838,12 @@ test("workout submission acceptance is shared by duration finalization and the r
     startWorkoutDuration: (currentSession) => ({ ...currentSession, activeDurationMs: 90_000 }),
     finalizeWorkoutDurationSession: (currentSession) => ({ ...currentSession, durationSeconds: 90 }),
     submitWorkoutPrs: null,
+    previewSessionCoaching: (candidate, sessionId, options) => {
+      context.previewCalls += 1;
+      assert.equal(options.final, true);
+      assert.equal(candidate.sessions.find((item) => item.id === sessionId).submitted, false, "Preview runs before freezing submission");
+      return candidate;
+    },
     calculateWorkoutAnalysis: () => ({ grade: "B" }),
     evaluateWorkoutOverrideOutcomes: () => ({ exercises: [], recommendationHistory: [], manualOverrides: [], evaluatedByRecommendation: new Map() }),
     pendingSubmitSessionId: "session-1",
@@ -848,6 +854,7 @@ test("workout submission acceptance is shared by duration finalization and the r
     cancelTimer: () => {},
     commits: 0,
     draftClears: 0,
+    previewCalls: 0,
     reentrantAttempts: 0
   };
   const workoutSubmissionIsAccepted = evaluateFunction("workoutSubmissionIsAccepted", context);
@@ -866,6 +873,7 @@ test("workout submission acceptance is shared by duration finalization and the r
   submit("session-1");
   submit("session-1");
   assert.equal(context.reentrantAttempts, 1, "The calculation path must run once");
+  assert.equal(context.previewCalls, 1, "Final preview shares the reentrant submission boundary");
   assert.equal(context.commits, 1, "Reentrant and repeated submissions must create one logical completion");
   assert.equal(context.draftClears, 1, "The active draft must clear once");
   assert.equal(context.data.sessions[0].submitted, true);

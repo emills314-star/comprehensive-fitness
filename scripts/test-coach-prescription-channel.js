@@ -49,6 +49,15 @@ test("off, shadow, missing validation and corrupt prescriptions expose no target
   assert.equal(resolver.resolvePrescriptionChannel({ prescription, effectiveMode: "show" }).visible, false);
 });
 
+test("a supported archived prescription validates for storage but exposes no live targets", () => {
+  const prescription = require("../tests/fixtures/coach-prescription-1.0.3-revised.json");
+  const before = JSON.stringify(prescription);
+  assert.equal(coach.validatePrescription(prescription).ok, true);
+  assert.equal(coach.validatePrescription(prescription).archived, true);
+  assert.deepEqual(project(prescription), { visible: false, reason: "archived_prescription" });
+  assert.equal(JSON.stringify(prescription), before);
+});
+
 test("seed projection returns current targets and anchors without a spurious start reason", () => {
   const prescription = coach.prescribeSession(input());
   const before = JSON.stringify(prescription);
@@ -266,6 +275,90 @@ test("view helper delegates mode, decisions, suspension and actual ownership to 
   assert.deepEqual(result.exercises[0].sets.map((row) => row.virtual), [false, true, true]);
   assert.ok((source.match(/coachingTargetsForSession\(/g) || []).length > 1, "The set table consumes the resolver channel");
   assert.doesNotMatch(source, /ComprehensiveFitnessCoach\./, "Views never call the coach module directly");
+});
+
+function advisoryPrescription() {
+  const source = input();
+  source.exercises[0].roles[0].rMax = 25;
+  source.exercises[0].history = Array.from({ length: 10 }, (_, index) => ({
+    exposureId: "advisory-history-" + index, variantIdentity: "bench|external", targetVersion: "synthetic-v1",
+    date: "2025-12-" + String(index + 20).padStart(2, "0"), completed: true,
+    sets: [20, 10, 10].map((reps, position) => ({ setId: "advisory-" + index + "-" + position,
+      role: "straight", position, load: 100, unit: "lb", reps, rpe: 10, rpeSource: "typed",
+      resistanceType: "external", completed: true }))
+  }));
+  let prescription = coach.reviseAfterSet(coach.prescribeSession(source), {
+    at: "2026-01-10T10:05:00Z", sets: [{ setId: "s0", completed: true, load: 95,
+      unit: "lb", reps: 10, rpe: 9, rpeSource: "typed" }]
+  }, "s0");
+  prescription = coach.previewNextSession(prescription, { ...source, sessionId: "next", evaluationId: "next" }, {
+    at: "2026-01-10T11:00:00Z", final: true,
+    exposures: [{ exerciseId: "synthetic-bench", exposureId: "synthetic-session:synthetic-bench", date: source.date,
+      isDeload: false, sessionIsDeload: false }]
+  });
+  assert.equal(prescription.exercises[0].nextAction.thisSession.code, "back_off_load");
+  assert(prescription.exercises[0].bounds.flags.some((flag) => flag.direction === "below"));
+  assert(prescription.exercises[0].nextAction.nextSession);
+  return prescription;
+}
+
+test("the advisory channel exposes only display fields and deep-clones flags, proposals and previews", () => {
+  const prescription = advisoryPrescription();
+  const before = JSON.stringify(prescription);
+  const exercise = project(prescription).exercises[0];
+  assert.deepEqual(Object.keys(exercise.flags[0]).sort(), ["setId", "metric", "direction", "text"].sort());
+  assert.deepEqual(Object.keys(exercise.nextAction.nextSession).sort(), ["codes", "plannedSetCount", "targets", "flagged", "considerDeload", "text"].sort());
+  assert.equal(exercise.nextAction.thisSession.code, "back_off_load");
+  assert.equal(exercise.nextAction.thisSession.flagSetId, exercise.flags[0].setId);
+  exercise.flags[0].text = "changed";
+  exercise.nextAction.thisSession.setIds.push("foreign");
+  exercise.nextAction.thisSession.proposal.load = 1;
+  exercise.nextAction.nextSession.codes.push("changed");
+  exercise.nextAction.nextSession.targets[0].reps = 1;
+  assert.equal(JSON.stringify(prescription), before, "Projection never rewrites stored advisory evidence");
+});
+
+test("all hidden-channel gates omit flags, suggestions and next-session previews", () => {
+  const prescription = advisoryPrescription();
+  const stop = { outcome: "action", category: "pain_or_illness", scope: { type: "session" },
+    action: { code: "stop_or_skip_work" }, handling: "pending" };
+  for (const options of [{ effectiveMode: "off" }, { effectiveMode: "shadow" },
+    { exceptionDecisions: [stop] }, { suspensions: [{ scope: "session", reason: "evaluation_failed" }] }]) {
+    const result = project(prescription, options);
+    assert.equal(result.visible, false);
+    assert.deepEqual(Object.keys(result).sort(), ["visible", "reason"].sort());
+  }
+  assert.deepEqual(project(prescription, {}, () => ({ ok: false })), { visible: false, reason: "invalid_prescription" });
+  for (const version of ["1.0.3", "1.0.4"]) {
+    const archived = require("../tests/fixtures/coach-prescription-" + version + "-revised.json");
+    assert.deepEqual(project(archived), { visible: false, reason: "archived_prescription" });
+  }
+});
+
+test("exercise suspension and factual or exception suppression expose no advisory exercise", () => {
+  const prescription = advisoryPrescription();
+  assert.deepEqual(project(prescription, { suspensions: [{ scope: "exercise", exerciseId: "synthetic-bench", reason: "evaluation_failed" }] }),
+    { visible: false, reason: "suspended" });
+  const source = input();
+  source.exercises[0].resistanceType = "duration";
+  assert.deepEqual(project(coach.prescribeSession(source)), { visible: false, reason: "no_targets" });
+  source.exercises[0].resistanceType = "external";
+  source.resolverAction = { code: "stop_or_skip_work" };
+  assert.deepEqual(project(coach.prescribeSession(source)), { visible: false, reason: "no_targets" });
+});
+
+test("revision-off neutralizes only between-set advice while preserving the next-session preview", () => {
+  const prescription = advisoryPrescription();
+  const enabled = project(prescription).exercises[0];
+  const disabled = project(prescription, { revisionEnabled: false }).exercises[0];
+  assert.deepEqual(disabled.flags, []);
+  assert.deepEqual(disabled.nextAction.thisSession, { code: "continue_as_planned", flagSetId: null, setIds: [], proposal: null, text: null });
+  assert.deepEqual(disabled.nextAction.nextSession, enabled.nextAction.nextSession);
+  let completed = coach.prescribeSession(input());
+  completed = coach.reviseAfterSet(completed, { at: "2026-01-10T10:06:00Z", sets: [0, 1, 2].map((position) => ({
+    setId: "s" + position, completed: true, load: 100, unit: "lb", reps: 10, rpe: 8, rpeSource: "typed"
+  })) });
+  assert.equal(project(completed, { revisionEnabled: false }).exercises[0].nextAction.thisSession.code, "none");
 });
 
 console.log("coach-prescription-channel: " + count + " passed, " + failures.length + " failed");

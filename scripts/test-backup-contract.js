@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const contract = require("../backup-contract.js");
-const { syntheticCoachBackup } = require("../tests/fixtures/synthetic-coach-backup.js");
+const { syntheticCoachBackup, syntheticAdvisoryCoachBackup } = require("../tests/fixtures/synthetic-coach-backup.js");
 const { readApplicationContractSource } = require("./read-application-contract-source");
 
 function validBackup() {
@@ -192,6 +192,52 @@ function strictImportValidator() {
     window: { FitnessExceptionResolver: null, FitnessBackupContract: contract },
     WORKOUT_DURATION_SEMANTICS_VERSION: "test-duration/1"
   });
+}
+
+
+for (const [label, prescription] of [
+  ["1.0.3", require("../tests/fixtures/coach-prescription-1.0.3-revised.json")],
+  ["1.0.4", require("../tests/fixtures/coach-prescription-1.0.4-revised.json")],
+  ["1.1.0 advisories", syntheticAdvisoryCoachBackup().sessions[0].coachingPrescription]
+]) {
+  const source = label.startsWith("1.1.0") ? syntheticAdvisoryCoachBackup() : syntheticCoachBackup();
+  source.sessions[0].coachingPrescription = plain(prescription);
+  source.exercises[0].id = prescription.exercises[0].exerciseId;
+  source.sets.forEach((set, index) => { set.id = prescription.sets[index].setId; set.exerciseId = prescription.sets[index].exerciseId; });
+  const expected = JSON.stringify(prescription);
+  const before = JSON.stringify(source);
+  const draft = { ...validActiveWorkoutDraft(), workoutId: source.sessions[0].id, dataRevision: source.dataRevision,
+    session: source.sessions[0], exercises: source.exercises, sets: source.sets };
+  const exported = contract.createBackupExport(source, { activeWorkoutDraft: draft });
+  const decoded = contract.decodeLegacyBackup(JSON.parse(contract.serializeBackupExport(source, { activeWorkoutDraft: draft })));
+  const { backupSchemaVersion, activeWorkoutDraft, ...appData } = plain(decoded);
+  const imported = strictImportValidator()(appData);
+  for (const [boundary, candidate] of [["export", exported], ["strict backup validation", contract.validateAndSanitizeBackup(exported)],
+    ["downloaded JSON", decoded], ["strict app import", imported], ["local quarantine", contract.quarantineCoachData(source).model]]) {
+    assert.equal(JSON.stringify(candidate.sessions[0].coachingPrescription), expected, label + " unchanged through " + boundary);
+  }
+  contract.validateCoachDraft(activeWorkoutDraft, imported);
+  assert.equal(JSON.stringify(activeWorkoutDraft.session.coachingPrescription), expected, label + " unchanged in the imported draft");
+  assert.equal(JSON.stringify(contract.quarantineCoachDraft(draft, source).draft.session.coachingPrescription), expected, label + " unchanged through draft quarantine");
+  assert.equal(JSON.stringify(source), before, label + " boundaries leave source input unchanged");
+}
+
+{
+  const source = syntheticAdvisoryCoachBackup();
+  for (const [label, corrupt] of [
+    ["flag direction", (p) => { p.exercises[0].bounds.flags[0].direction = "sideways"; }],
+    ["backoff proposal", (p) => { p.exercises[0].nextAction.thisSession.proposal.load = 0; }],
+    ["preview target", (p) => { p.exercises[0].nextAction.nextSession.targets[0].reps = 100; }],
+    ["raw recovery field", (p) => { p.recoveryShadow.hrvRmssd = 10; }],
+    ["missing issue ordinal", (p) => { delete p.exercises[0].revisionReplay.facts[0].downwardIssueOrder; }]
+  ]) {
+    const invalid = plain(source); corrupt(invalid.sessions[0].coachingPrescription);
+    const before = JSON.stringify(invalid);
+    assert.throws(() => contract.createBackupExport(invalid), undefined, label + " rejected before export");
+    assert.throws(() => contract.validateAndSanitizeBackup(invalid), undefined, label + " rejected by strict backup import");
+    assert.throws(() => strictImportValidator()(invalid), undefined, label + " rejected by strict app import");
+    assert.equal(JSON.stringify(invalid), before, label + " rejection leaves input unchanged");
+  }
 }
 
 for (const reason of ["role_changed", "evaluation_failed", "coach_off"]) {

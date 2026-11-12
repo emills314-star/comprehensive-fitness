@@ -1473,6 +1473,19 @@
           + change.add.map(round).join('<span>+</span>') + '<small>Each side</small></div><p>' + escapeHtml(change.text) + '</p></section>';
       }
 
+      function renderLoadedBarCoachBounds(projected, reason) {
+        const action = projected?.nextAction;
+        const current = action?.thisSession;
+        const flag = current?.flagSetId && projected.flags.find((item) => item.setId === current.flagSetId);
+        const lines = [];
+        if (flag?.text) lines.push('<p class="coach-bounds-flag">' + escapeHtml(flag.text) + '</p>');
+        if (flag && current.text && current.text !== reason && current.code !== 'follow_revision') {
+          lines.push('<p class="coach-bounds-suggestion">' + escapeHtml(current.text) + '</p>');
+        }
+        if (action?.nextSession?.text) lines.push('<p class="coach-bounds-next">' + escapeHtml(action.nextSession.text) + '</p>');
+        return '<div class="coach-bounds-slot" data-coach-bounds-slot' + (lines.length ? '' : ' hidden') + '>' + lines.join('') + '</div>';
+      }
+
       function renderLoadedBarFocus(exercise, session) {
         const api = ComprehensiveFitnessLoadedBar;
         const rows = setsForExercise(exercise.id);
@@ -1505,7 +1518,7 @@
           + (equipment.target === null ? '' : '<div class="loaded-bar-total">' + escapeHtml(equipment.equipmentClass === 'dumbbell' ? api.dumbbellLabel(equipment.target) || api.formatLoad(equipment.target) : api.formatLoad(equipment.target)) + '<small>' + equipment.unit.toUpperCase() + '</small></div>')
           + (equipment.load ? '<div class="loaded-bar-per-side"><span>Each side</span><strong>' + escapeHtml(api.perSideText(equipment.load.perSide) || 'No plates') + '</strong></div>' : '') + '</section>'
           + (reason ? '<p class="loaded-bar-collar-tag" title="' + escapeHtml(reason) + '">' + escapeHtml(reason) + '</p>' : '')
-          + '<div class="coach-bounds-slot" data-coach-bounds-slot hidden></div>'
+          + renderLoadedBarCoachBounds(projected, reason)
           + (equipment.load?.note || equipment.note ? '<p class="loaded-bar-load-note">' + escapeHtml(equipment.load?.note || equipment.note) + '</p>' : '')
           + renderLoadedBarPlateChange(change, equipment.unit, coachChange)
           + renderResolvedAction(resolvedActionForScope(session, 'exercise', exercise), { session, exercise })

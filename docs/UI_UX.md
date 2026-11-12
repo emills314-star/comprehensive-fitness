@@ -10,6 +10,12 @@ History and Progress show Deload tags and distinguish deload trend points; injur
 
 No coach-derived target, reason, revision or optional coached row is shown while the activation gate is closed; shadow/off retain factual Previous and local placeholders. In effective Show mode, suppressed, failed, suspended or factual-only rows have no fallback placeholders, equipment loads or RPE hints; Previous and typed logging remain available.
 
+### Flag and next-action text - IMPLEMENTED LOCALLY behind the closed gate, 2026-11-12
+
+Under the collar tag the focused exercise has a text-only slot. When the coach is shown and the latest completed set is flagged, it prints the flag sentence ("Set 2: 4 reps is below your usual range against last time (5 to 13 expected).") and, when there is one, the suggestion ("Suggest 175 lb for set 3 (-10 lb) to keep 8 reps." or "Suggest treating sets 3-4 as optional today."). A suggestion that only restates the collar tag's revision reason is not repeated. Once the exercise's planned working sets are all completed or skipped, a quieter line gives the next-session preview ("Next session: 185 lb x 9, 9, 8. …"), with "consider marking the next session a deload" when it applies; the line is omitted when the routine's targets for that exercise were edited during the workout. The slot is hidden when empty, adds no cards, badges, icons or sheets, and is never rendered in shadow or off mode, for a suspended or factual-only exercise, or while an exception is unresolved. With between-set changes off, the flag and suggestion lines are withheld and the next-session line remains. An archived prescription on an unfinished session shows no targets or guidance; logging continues.
+
+**PLANNED:** a "Next time" list on the completed-workout summary; an Apply control for a proposed load (today Erik types it); visual review, baselines and a device check of these lines.
+
 ### Today and Settings - IMPLEMENTED LOCALLY
 
 Today presents a planned workout card with equipment, start-target summaries and set counts. Its read-only preview shares the Start row projection, shows working rows and empty RPE, and offers Start. Shadow/off use factual targets; coach preview is temporary and passes through the resolver. A failed preview records a diagnostic without changing save or recovery state. No coach-derived value appears while the gate is closed.

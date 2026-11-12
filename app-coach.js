@@ -149,6 +149,19 @@ function coachRowLoad(row, resistanceType) {
   return coachNumber(value);
 }
 
+// Preview and submitted history share actual rows, fixed positions and target provenance.
+function coachExposureSets(rows, plannedRows, resistanceType) {
+  return coachHistoryPositionedRows(rows, plannedRows).map(({ row, role, position }) => ({
+    setId: row.id, role, position,
+    load: coachRowLoad(row, resistanceType), unit: row.weightUnit || null,
+    reps: coachNumber(row.reps), rpe: coachNumber(row.rpe), rpeSource: setFieldProvenance(row, "rpe"),
+    ...(setFieldProvenance(row, "rpe") === "typed" && coachNumber(row.rpe) !== null ? {} : { targetReps: coachNumber(row.targetReps) }),
+    resistanceType: coachResistanceType(row) || resistanceType,
+    completed: row.completed === true && coachRole(row) !== null, skipped: row.skipped === true,
+    isWarmup: row.isWarmup === true || role === "warmup"
+  }));
+}
+
 function coachHistoryIndex(model, before) {
   const beforeTime = Date.parse(before);
   const sessions = new Map((model.sessions || []).filter((session) => {
@@ -189,16 +202,7 @@ function collectCoachHistory(model, exercise, frozenTargets, before, index = coa
     date: session.date, completed: true,
     isDeload: isDeloadExposure(session, prior, rows),
     sessionIsDeload: isDeloadExposure(session, null),
-    sets: coachHistoryPositionedRows(rows, session.coachingPrescription.sets.filter((row) => row.exerciseId === prior.id)).map(({ row, role, position }) => ({
-      setId: row.id, role, position,
-      load: coachRowLoad(row, frozenTargets.resistanceType), unit: row.weightUnit || null,
-      reps: coachNumber(row.reps), rpe: coachNumber(row.rpe), rpeSource: setFieldProvenance(row, "rpe"),
-      // Fixed role positions replace the optional historical sequence index.
-      // The engine consults targetReps only when actual typed RPE is unavailable.
-      ...(setFieldProvenance(row, "rpe") === "typed" && coachNumber(row.rpe) !== null ? {} : { targetReps: coachNumber(row.targetReps) }),
-      resistanceType: coachResistanceType(row) || frozenTargets.resistanceType,
-      completed: row.completed === true && coachRole(row) !== null, skipped: row.skipped === true, isWarmup: row.isWarmup === true || role === "warmup"
-    }))
+    sets: coachExposureSets(rows, session.coachingPrescription.sets.filter((row) => row.exerciseId === prior.id), frozenTargets.resistanceType)
   }));
   // Keep all proven predecessors. Episode/experiment markers can reference an
   // exposure older than the comparison window; trimming it would invent state.
@@ -305,7 +309,8 @@ function validateSessionCoachingPrescription(session, prescription = session?.co
       try { previousPrescriptions = previousCoachPrescriptions(session, prescription, model); }
       catch { /* Unverifiable comparison metadata suppresses only the start reason. */ }
     }
-    return { ok: true, errors: [], ...(includePrevious ? { previousPrescriptions } : {}) };
+    return { ok: true, errors: [], archived: prescription.engineVersion !== window.ComprehensiveFitnessCoach.ENGINE_VERSION,
+      ...(includePrevious ? { previousPrescriptions } : {}) };
   } catch { return { ok: false, errors: ["Invalid coaching prescription or ownership."] }; }
 }
 
@@ -316,11 +321,11 @@ function recordCoachEvaluationFailure(boundary) {
   catch { /* Diagnostics can never block logging. */ }
 }
 
-function recordCoachPreviewFailure() {
-  // A temporary preview has no persisted coach metadata to quarantine. Keep a
-  // bounded, observation-free diagnostic without touching live save controls.
+function recordCoachPreviewFailure(boundary = "coach_preview") {
+  // Preview failure is advisory. Keep a bounded, observation-free diagnostic
+  // without quarantining the stored plan or touching live save controls.
   try {
-    coachRecoveryDiagnostics.push({ boundary: "coach_preview", code: "coach_evaluation_failed", count: 1 });
+    coachRecoveryDiagnostics.push({ boundary, code: "coach_evaluation_failed", count: 1 });
     if (coachRecoveryDiagnostics.length > 100) coachRecoveryDiagnostics.splice(0, coachRecoveryDiagnostics.length - 100);
     console.warn("Coach preview failed; workout observations were preserved.");
   } catch { /* Diagnostics can never block a preview or logging. */ }
@@ -427,12 +432,90 @@ function replaySessionCoaching(model, sessionId, changedSetId, at = isoNow(), af
     recordCoachEvaluationFailure("coach_replay");
     const hinted = session.coachingPrescription.sets.find((row) => row.setId === changedSetId)?.exerciseId;
     const affected = affectedExerciseIds ? [...new Set(affectedExerciseIds)] : hinted ? [hinted] : [];
-    return suspendFailedCoachingEvaluation(model, sessionId, affected.length === 1 ? affected[0] : null, at);
+    // An older engine's whole plan is frozen; no exercise in it can resume.
+    const archived = session.coachingPrescription.engineVersion !== window.ComprehensiveFitnessCoach.ENGINE_VERSION;
+    return suspendFailedCoachingEvaluation(model, sessionId, !archived && affected.length === 1 ? affected[0] : null, at);
   }
 }
 
-// One pre-persistence step for every factual commit. It uses only current-session
-// observations and the stored prescription, never re-collects history or rebases.
+// This preview is advisory. Its failure never touches quarantine or live save controls.
+function previewSessionCoaching(model, sessionId, { at = isoNow(), final = false, exerciseIds } = {}) {
+  let failureModel = model;
+  try {
+    const session = model.sessions.find((item) => item.id === sessionId);
+    const prescription = session?.coachingPrescription;
+    const engine = window.ComprehensiveFitnessCoach;
+    if (!prescription || sessionId !== activeWorkoutId || isSessionSubmitted(session) || isEditingHistorySession()
+      || effectiveCoachMode(model.settings) === "off" || isCoachingSuspended(session)
+      || prescription.engineVersion !== engine.ENGINE_VERSION || prescription.contractVersion !== engine.COACH_CONTRACT_VERSION
+      || prescription.parameterVersion !== engine.PARAMETER_VERSION) return model;
+    const requested = exerciseIds ? new Set(exerciseIds) : null;
+    const actual = new Map(model.sets.map((row) => [row.id, row]));
+    const template = model.templates.find((item) => item.id === session.templateId);
+    const liveVariants = new Map();
+    for (const exercise of template?.exercises || []) {
+      const identity = coachVariantIdentity(exercise);
+      // Runtime exercises have no template-row ID. Reordering is harmless, but
+      // duplicate variants cannot safely borrow another template row's targets.
+      liveVariants.set(identity, liveVariants.has(identity) ? null : exercise);
+    }
+    const invalidated = new Set();
+    const candidates = prescription.exercises.flatMap((exercise) => {
+      if (isCoachingSuspended(session, exercise.exerciseId)) return [];
+      const owner = model.exercises.find((item) => item.id === exercise.exerciseId && item.sessionId === sessionId);
+      const stable = prescription.stableTargets.find((item) => item.exerciseId === exercise.exerciseId);
+      const liveExercise = liveVariants.get(stable?.variantIdentity);
+      const liveTargets = liveExercise && buildCoachStableTargets(liveExercise, model.settings);
+      if (!owner || coachVariantIdentity(owner) !== stable?.variantIdentity || !liveTargets
+        || liveTargets.targetVersion !== stable.targetVersion || liveTargets.resistanceType !== stable.resistanceType) {
+        if (exercise.nextAction.nextSession !== null) invalidated.add(exercise.exerciseId);
+        return [];
+      }
+      if ((requested && !requested.has(exercise.exerciseId))
+        || exercise.codes.some((code) => ["factual_only", "exception_suppressed", "deload_marked"].includes(code))
+        || (!final && exercise.nextAction.nextSession !== null)) return [];
+      const planned = prescription.sets.filter((row) => row.exerciseId === exercise.exerciseId);
+      const rows = model.sets.filter((row) => row.exerciseId === exercise.exerciseId);
+      if (isDeloadExposure(session, owner, rows)) return [];
+      const working = planned.filter((row) => !["warmup", "drop", "deload", "unknown"].includes(row.role));
+      if (!final && !working.every((row) => actual.get(row.setId)?.completed || actual.get(row.setId)?.skipped)) return [];
+      const sets = coachExposureSets(rows, planned, stable.resistanceType);
+      if (!sets.some((row) => row.completed && !row.skipped && !row.isWarmup
+        && !["warmup", "drop", "deload", "unknown"].includes(row.role) && Number.isInteger(row.reps) && row.reps > 0)) return [];
+      return [{ exercise, owner, stable, sets, rows }];
+    });
+    const selected = new Set(candidates.map(({ exercise }) => exercise.exerciseId));
+    const cleared = { ...prescription, exercises: prescription.exercises.map((exercise) => selected.has(exercise.exerciseId) || invalidated.has(exercise.exerciseId)
+      ? { ...exercise, nextAction: { ...exercise.nextAction, nextSession: null } } : exercise) };
+    if (!candidates.length && !invalidated.size) return model;
+    failureModel = { ...model, sessions: model.sessions.map((item) => item.id === sessionId ? { ...item, coachingPrescription: cleared } : item) };
+    if (!candidates.length) return failureModel;
+    // Every history read is before this session; the engine appends this exposure exactly once.
+    const historyIndex = coachHistoryIndex(model, session.createdAt);
+    const input = { sessionId: session.id, evaluationId: "coach-preview-next-" + session.id, createdAt: at, date: session.date,
+      injurySkippedDates: (model.skippedSessions || []).map((skip) => skip.date),
+      exercises: candidates.map(({ owner, stable }) => ({ ...stable, ...collectCoachHistory(model, owner, stable, session.createdAt, historyIndex) })) };
+    const exposures = candidates.map(({ exercise, owner, rows, sets }) => ({ exerciseId: exercise.exerciseId,
+      exposureId: session.id + ":" + owner.id, date: session.date,
+      isDeload: isDeloadExposure(session, owner, rows), sessionIsDeload: isDeloadExposure(session, null), sets }));
+    const evaluated = engine.previewNextSession(cleared, input, { at, final, exposures });
+    const revised = { ...cleared, exercises: cleared.exercises.map((exercise) => selected.has(exercise.exerciseId)
+      ? { ...exercise, nextAction: { ...exercise.nextAction,
+        nextSession: evaluated.exercises.find((entry) => entry.exerciseId === exercise.exerciseId).nextAction.nextSession } } : exercise) };
+    if (!validateSessionCoachingPrescription(session, revised, model, false).ok) throw new Error("Invalid next-session preview.");
+    if (candidates.some(({ exercise }) => revised.exercises.find((item) => item.exerciseId === exercise.exerciseId).nextAction.nextSession === null)) {
+      recordCoachPreviewFailure("coach_preview_next");
+    }
+    return { ...model, sessions: model.sessions.map((item) => item.id === sessionId ? { ...item, coachingPrescription: revised } : item) };
+  } catch {
+    recordCoachPreviewFailure("coach_preview_next");
+    return failureModel;
+  }
+}
+
+// One pre-persistence step for every factual commit. Between-set replay uses
+// current facts and the stored plan. Finished-exercise previews collect prior
+// history separately; they never rebase the session targets.
 function postMutationSessionCoaching(previousModel, nextModel) {
   try { return updateSessionCoachingAfterMutation(previousModel, nextModel); }
   catch {
@@ -516,7 +599,31 @@ function updateSessionCoachingAfterMutation(previousModel, nextModel) {
   });
   // Settings reconcile immediately so the next first edit/completion/skip captures
   // the displayed target. Off still stops replay and never attaches a new plan.
-  return replaySessionCoaching(nextModel, session.id, null, at, [...affected]);
+  let replayed = replaySessionCoaching(nextModel, session.id, null, at, [...affected]);
+  const result = replayed.sessions.find((item) => item.id === session.id);
+  if (result.coachingPrescription.engineVersion !== window.ComprehensiveFitnessCoach.ENGINE_VERSION
+    || effectiveCoachMode(replayed.settings) === "off" || isCoachingSuspended(result)) return replayed;
+  // Unplanned row facts are outside between-set replay, but can invalidate its exposure preview.
+  const untouched = result.coachingPrescription.exercises.filter((exercise) => affected.has(exercise.exerciseId)
+    && !isCoachingSuspended(result, exercise.exerciseId)
+    && exercise.revisionReplay.generation === previous.coachingPrescription.exercises.find((item) => item.exerciseId === exercise.exerciseId)?.revisionReplay.generation
+    && exercise.nextAction.nextSession !== null);
+  if (untouched.length) {
+    const invalidated = new Set(untouched.map((exercise) => exercise.exerciseId));
+    replayed = { ...replayed, sessions: replayed.sessions.map((item) => item.id === session.id
+      ? { ...item, coachingPrescription: { ...item.coachingPrescription,
+        exercises: item.coachingPrescription.exercises.map((exercise) => invalidated.has(exercise.exerciseId)
+          ? { ...exercise, nextAction: { ...exercise.nextAction, nextSession: null } } : exercise) } } : item) };
+  }
+  const finished = result.coachingPrescription.exercises.filter((exercise) => !isCoachingSuspended(result, exercise.exerciseId)
+    && exercise.revisionReplay.generation !== previous.coachingPrescription.exercises.find((item) => item.exerciseId === exercise.exerciseId)?.revisionReplay.generation
+    && afterFacts.some((fact) => {
+      const before = beforeFacts.find((item) => item.setId === fact.setId);
+      return (nextRows.get(fact.setId) || previousRows.get(fact.setId))?.exerciseId === exercise.exerciseId
+        && ((fact.completed && !before?.completed) || (fact.skipped && !before?.skipped));
+    })).map((exercise) => exercise.exerciseId);
+  // Typing can discard a stale preview; only a completion/skip or Submit can refresh one.
+  return finished.length ? previewSessionCoaching(replayed, session.id, { at, final: false, exerciseIds: finished }) : replayed;
 }
 
 function undoSessionCoachRevision(sessionId, setId, at = isoNow()) {

@@ -1,8 +1,12 @@
 # Project
 
+## Adaptive coach - PARTIALLY IMPLEMENTED locally, 2026-11-12
+
+The coach engine now covers the whole of Erik's 2026-11-12 brief in shadow: it sets load, reps and working-set count per session from logged sets, reps and typed RPE; flags a set that falls outside his own normal range for that lift; suggests the next action for the rest of the session and previews the next one; excludes deloads (marked per exercise or per session) and injury-skipped sessions from progression, treating a skip as an injury record and never as a failure; and accepts Fitbit recovery as context that can change no target ([D-030](redesign/DECISION_LOG.md)). It stays hidden behind the closed activation gate. **PLANNED:** the Google Health data source and "Last night" line, calibration on a fresh Strong export, the shadow period, independent parameter review and Erik's opt-in. See [Roadmap](ROADMAP.md).
+
 ## Loaded Bar integration - PARTIALLY IMPLEMENTED locally, 2026-11-03
 
-Loaded Bar active workout, Today, Settings, injury skip and Progress/history deload presentation are **IMPLEMENTED** locally. The coach is wired in shadow only, with its activation gate closed. The owner reports public tests, PWA packaging and privacy checks passing; full Playwright, visual acceptance and device checks remain open. **PLANNED:** Google Health "Last night" and the "outside your normal" bounds flag after calibration. See [Roadmap](ROADMAP.md) for gates and open decisions.
+Loaded Bar active workout, Today, Settings, injury skip and Progress/history deload presentation are **IMPLEMENTED** locally. The coach is wired in shadow only, with its activation gate closed. The owner reports public tests, PWA packaging and privacy checks passing; full Playwright, visual acceptance and device checks remain open. **PLANNED:** Google Health "Last night". The "outside your normal" bounds flag was built on 2026-11-12 (see above). See [Roadmap](ROADMAP.md) for gates and open decisions.
 
 ## Per-session coach - product direction accepted 2026-10-31
 

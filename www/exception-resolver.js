@@ -597,6 +597,8 @@
       if (typeof validatePrescription !== "function") return hidden("invalid_prescription");
       const validation = validatePrescription(prescription);
       if (validation !== true && validation?.ok !== true) return hidden("invalid_prescription");
+      // Stored older plans remain valid history, but cannot guide live work.
+      if (validation?.archived === true) return hidden("archived_prescription");
       // The adapter validates prior stored prescriptions against their own
       // sessions; the current-session ownership callback cannot validate them.
       const previous = previousPrescriptions ?? validation?.previousPrescriptions;
@@ -637,6 +639,24 @@
             virtual: actualIds ? !actualIds.has(row.setId) : false
           };
         });
+        const facts = new Map(exercise.revisionReplay.facts.map((fact) => [fact.setId, fact]));
+        const locks = new Set(exercise.revisionReplay.undoLocks.map((lock) => lock.setId));
+        const untouched = rows.some((row) => {
+          const fact = facts.get(row.setId);
+          return !["warmup", "drop", "deload", "unknown"].includes(row.role)
+            && !fact?.completed && !fact?.skipped && !fact?.edited && !locks.has(row.setId);
+        });
+        const neutral = { code: untouched ? "continue_as_planned" : "none", flagSetId: null,
+          setIds: [], proposal: null, text: null };
+        const preview = exercise.nextAction?.nextSession;
+        const nextAction = {
+          thisSession: cloneJson(revisionOn ? exercise.nextAction?.thisSession || neutral : neutral),
+          nextSession: preview ? cloneJson({ codes: preview.codes, plannedSetCount: preview.plannedSetCount,
+            targets: preview.targets, flagged: preview.flagged, considerDeload: preview.considerDeload, text: preview.text }) : null
+        };
+        const flags = revisionOn ? (exercise.bounds?.flags || []).map((flag) => ({
+          setId: flag.setId, metric: flag.metric, direction: flag.direction, text: flag.text
+        })) : [];
         const startCodes = exercise.sessionStart.codes;
         // Progression codes prove a load/rep change from prior actual results.
         // Other codes, including count changes, require a compatible previous
@@ -650,7 +670,7 @@
           exerciseId: exercise.exerciseId,
           codes: [...(revisionOn ? exercise.codes : startCodes)],
           reasonText: revisedReason ? exercise.reasonText : startChanged ? exercise.sessionStart.reasonText : null,
-          sets
+          flags, nextAction, sets
         }];
       });
       if (!exercises.length) return hidden(suspended.length ? "suspended" : "no_targets");

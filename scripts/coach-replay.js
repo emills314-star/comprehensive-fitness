@@ -29,7 +29,12 @@
  * load; reps-only work requires matching load. All methods share one cohort of
  * actual positions in their session-start plans. coachBetweenSets reports revised
  * predictions separately on that cohort. Coverage and added/removed sets are
- * explicit. replayCSV and the CLI emit aggregates only.
+ * explicit. Bounds calibration uses the full retained prior history; the eight-
+ * exposure window applies to inferred routine targets, not baseline samples.
+ * Histogram buckets are disjoint and zero deviations use the nonnegative side.
+ * Preview agreement partitions mismatches by set-count/structure, load and reps;
+ * overlapping counters retain only whether source work exceeded the plan or lacked
+ * typed RPE. replayCSV and the CLI emit aggregates only.
  */
 "use strict";
 
@@ -365,6 +370,111 @@ function perturbedMetadata(metadata) {
     resistanceType: "duration", role: "deload" };
 }
 
+const DEVIATION_BUCKETS = ["<=1", "<=2", "<=2.5", "<=3", "<=3.5", "<=4", ">4"];
+const DEVIATION_EDGES = [1, 2, 2.5, 3, 3.5, 4];
+const THIS_SESSION_CODES = ["none", "back_off_load", "remaining_optional",
+  "confirm_or_continue", "follow_revision", "continue_as_planned"];
+
+function boundsAccumulator() {
+  return {
+    evaluatedWorkingSets: 0, setsWithReadyBaseline: 0,
+    flagsByMetricAndDirection: Object.fromEntries(["vs_last", "set_drop"].map((metric) =>
+      [metric, { below: 0, above: 0 }])),
+    deviationHistogram: Object.fromEntries(["vs_last", "set_drop"].map((metric) =>
+      [metric, Object.fromEntries(["below", "above"].map((direction) =>
+        [direction, Object.fromEntries(DEVIATION_BUCKETS.map((bucket) => [bucket, 0]))]))])),
+    flaggedSets: 0, flaggedSetRate: null, flaggedReadySetRate: null,
+    evaluatedExposures: 0, exposuresWithFlags: 0, exposureFlagRate: null,
+    exposuresWithBelowFlags: 0, exposureBelowFlagRate: null,
+    thisSessionCodes: Object.fromEntries(THIS_SESSION_CODES.map((code) => [code, 0])),
+    backoffProposals: 0, meanBackoffReductionFraction: null,
+    previewsProduced: 0, considerDeload: 0,
+    previewAgreement: { compared: 0, matched: 0, rate: null,
+      mismatchReasons: { set_count: 0, load: 0, reps: 0 },
+      mismatchesWithRowsOutsidePlan: 0, mismatchesWithoutTypedRpe: 0 }
+  };
+}
+
+// Mirrors only the frozen-baseline measurement, never a prescription decision.
+// Unflagged values need measuring too; flags alone would bias calibration.
+function boundsObservation(prescription, exercise, row, fact) {
+  if (exercise.bounds.status !== "ready" || !fact.completed || fact.skipped
+    || !workingRole(row.role) || !Number.isInteger(fact.reps) || fact.reps <= 0) return null;
+  const stable = prescription.stableTargets.find((entry) => entry.exerciseId === exercise.exerciseId);
+  const arithmetic = EXTERNAL.includes(stable.resistanceType);
+  const same = (a, b) => (!arithmetic && a.load === null && b.load === null) || equalLoad(a, b);
+  const expectedReps = (earlier, later) => {
+    const a = physical(earlier.load, earlier.unit), b = physical(later.load, later.unit);
+    if (!arithmetic) return same(earlier, later) ? earlier.reps : null;
+    if (!(a > 0) || !(b > 0)
+      || Math.abs(b - a) / a > coach.COACH_PARAMETERS_V1.boundsLoadTolerance + 1e-8) return null;
+    return equalLoad(earlier, later) ? earlier.reps : 30 * (a * (1 + earlier.reps / 30) / b - 1);
+  };
+  const reference = exercise.bounds.reference.find((entry) => entry.role === row.role && entry.position === row.position);
+  let baseline = exercise.bounds.baselines.find((entry) => entry.role === row.role && entry.metric === "vs_last");
+  let expected = baseline && reference ? expectedReps(reference, fact) : null;
+  if (expected === null) {
+    baseline = exercise.bounds.baselines.find((entry) => entry.role === row.role
+      && entry.metric === "set_drop" && entry.position === row.position);
+    const previousRow = prescription.sets.find((entry) => entry.exerciseId === exercise.exerciseId
+      && entry.role === row.role && entry.position === row.position - 1);
+    const previous = previousRow && exercise.revisionReplay.facts.find((entry) => entry.setId === previousRow.setId);
+    if (!baseline || !previous?.completed || previous.skipped || !Number.isInteger(previous.reps)
+      || previous.reps <= 0 || !same(previous, fact)) return null;
+    expected = previous.reps;
+  }
+  const value = fact.reps - expected;
+  const scale = Math.max(baseline.spread, coach.COACH_PARAMETERS_V1.boundsSpreadFloor,
+    coach.COACH_PARAMETERS_V1.boundsRelativeFloor * expected);
+  return { metric: baseline.metric, direction: value < baseline.center ? "below" : "above",
+    ratio: Math.abs(value - baseline.center) / scale };
+}
+
+function recordBoundsExposure(summary, prescription, completedSets) {
+  const value = summary.bounds;
+  prescription.exercises.forEach((exercise) => {
+    const rows = prescription.sets.filter((row) => row.exerciseId === exercise.exerciseId);
+    const facts = new Map(exercise.revisionReplay.facts.map((fact) => [fact.setId, fact]));
+    const workingFacts = rows.filter((row) => {
+      const fact = facts.get(row.setId);
+      return fact?.completed && !fact.skipped && workingRole(row.role)
+        && Number.isInteger(fact.reps) && fact.reps > 0;
+    });
+    if (!workingFacts.length) return;
+    value.evaluatedExposures += 1;
+    value.evaluatedWorkingSets += workingFacts.length;
+    workingFacts.forEach((row) => {
+      const observation = boundsObservation(prescription, exercise, row, facts.get(row.setId));
+      if (!observation) return;
+      value.setsWithReadyBaseline += 1;
+      const index = DEVIATION_EDGES.findIndex((edge) => observation.ratio <= edge);
+      const bucket = DEVIATION_BUCKETS[index < 0 ? DEVIATION_BUCKETS.length - 1 : index];
+      value.deviationHistogram[observation.metric][observation.direction][bucket] += 1;
+    });
+    const flags = exercise.bounds.flags;
+    flags.forEach((flag) => { value.flagsByMetricAndDirection[flag.metric][flag.direction] += 1; });
+    value.flaggedSets += flags.length;
+    if (flags.length) value.exposuresWithFlags += 1;
+    if (flags.some((flag) => flag.direction === "below")) value.exposuresWithBelowFlags += 1;
+    // Count once, immediately after this exposure's last observed completion.
+    if (completedSets) value.thisSessionCodes[exercise.nextAction.thisSession.code] += 1;
+  });
+}
+
+function previewTargets(prescription, exerciseId) {
+  return prescription.sets.filter((row) => row.exerciseId === exerciseId && workingRole(row.role) && row.target !== null)
+    .sort((a, b) => a.sequenceIndex - b.sequenceIndex).map((row) => ({ role: row.role,
+      position: row.position, load: row.anchor.load, unit: row.anchor.unit, reps: row.anchor.reps }));
+}
+
+// The first differing plan aspect is counted once; source-fact markers can overlap.
+function previewMismatchReason(expected, actual) {
+  if (expected.length !== actual.length || expected.some((target, index) =>
+    target.role !== actual[index].role || target.position !== actual[index].position)) return "set_count";
+  if (expected.some((target, index) => target.load !== actual[index].load || target.unit !== actual[index].unit)) return "load";
+  return expected.some((target, index) => target.reps !== actual[index].reps) ? "reps" : null;
+}
+
 function metricAccumulator() {
   return { evaluatedSets: 0, comparedSets: 0, absoluteError: 0, signedError: 0,
     matchedLoadSets: 0, overshoots: 0 };
@@ -424,13 +534,14 @@ function replayCSV(csv, options = {}) {
     }
   });
   const summary = {
-    formatVersion: "comprehensive-fitness-coach-replay/1.0.2",
+    formatVersion: "comprehensive-fitness-coach-replay/1.1.0",
     aggregateOnly: true,
     approximations: {
       source: "normalized Strong writer contract",
       identity: "recorded name and variation, normalized case and whitespace",
       identityCoverage: "identities counted within each provenance category; labels can occur in both",
       historyWindow: 8,
+      boundsHistory: "all retained prior exposures; eight-exposure window applies only to inferred targets",
       setCount: "modal prior working count; latest matching role structure",
       repRange: "per-role rounded 20th/80th percentiles widened to two reps",
       rpeBand: "per-role 20th/80th percentiles at 50% typed coverage; otherwise 7-9",
@@ -449,6 +560,7 @@ function replayCSV(csv, options = {}) {
     unitInferences: { rows: rows.filter((row) =>
       row.load_unit === "lb_inferred_from_strong_context").length },
     metrics: {},
+    bounds: boundsAccumulator(),
     identityCoverage: Object.fromEntries(["confirmed", "unconfirmed"].map((category) =>
       [category, { identities: 0, exposures: 0, evaluated: 0, skipped: 0,
         actualWorkingSets: 0, setsScored: 0, coverage: null }])),
@@ -458,7 +570,7 @@ function replayCSV(csv, options = {}) {
       actualCoachRemovedSets: 0, actualSetsOutsideCommonPlan: 0 },
     oscillationCount: 0, boundViolationCount: 0,
     leakage: { sessionHistoryChecks: 0, setPrefixChecks: 0,
-      futurePerturbationChecks: 0, violations: 0, passed: true }
+      futurePerturbationChecks: 0, boundsHistoryChecks: 0, violations: 0, passed: true }
   };
   const skip = (reason) => {
     summary.exercises.skipped += 1;
@@ -482,7 +594,8 @@ function replayCSV(csv, options = {}) {
     session.exercises.get(key).push({ ...row, replayOrder: index });
   });
   summary.exercises.identities = identities.size;
-  const histories = new Map(), states = new Map();
+  const histories = new Map(), states = new Map(), pendingPreviews = new Map();
+  let backoffReductionTotal = 0;
   const coverageIdentities = { confirmed: new Set(), unconfirmed: new Set() };
   const accumulators = Object.fromEntries(["coach", "repeatLast", "doubleProgression",
     "coachBetweenSets"].map((key) => [key, metricAccumulator()]));
@@ -512,6 +625,11 @@ function replayCSV(csv, options = {}) {
       if (plan) {
         summary.leakage.sessionHistoryChecks += 1;
         if (plan.input.exercises[0].history.some((item) => item.date >= session.at)) {
+          summary.leakage.violations += 1;
+        }
+        const allowedExposureIds = new Set(plan.input.exercises[0].history.map((item) => item.exposureId));
+        summary.leakage.boundsHistoryChecks += 1;
+        if (plan.prescription.exercises[0].bounds.reference.some((entry) => !allowedExposureIds.has(entry.exposureId))) {
           summary.leakage.violations += 1;
         }
         const perturbed = planSession(prior, perturbedMetadata(metadata), states.get(key), injuryDates);
@@ -556,6 +674,22 @@ function replayCSV(csv, options = {}) {
       coverage.evaluated += 1;
       let prescription = plan.prescription;
       inspect(prescription);
+      const previousPreview = pendingPreviews.get(key);
+      if (previousPreview) {
+        pendingPreviews.delete(key);
+        const nextExercise = prescription.exercises[0];
+        if (!nextExercise.codes.some((code) => ["injury_reentry", "layoff_reentry"].includes(code))
+          && previousPreview.signature === coach.stableDigest(prescription.stableTargets[0])) {
+          summary.bounds.previewAgreement.compared += 1;
+          const mismatch = previewMismatchReason(previousPreview.targets, previewTargets(prescription, nextExercise.exerciseId));
+          if (mismatch === null) summary.bounds.previewAgreement.matched += 1;
+          else {
+            summary.bounds.previewAgreement.mismatchReasons[mismatch] += 1;
+            if (previousPreview.hadRowsOutsidePlan) summary.bounds.previewAgreement.mismatchesWithRowsOutsidePlan += 1;
+            if (previousPreview.hadWithoutTypedRpe) summary.bounds.previewAgreement.mismatchesWithoutTypedRpe += 1;
+          }
+        }
+      }
       const coachRows = prescription.sets.filter((row) => workingRole(row.role));
       const coachMap = new Map(coachRows.map((row) => [positionKey(row), row]));
       const repeatMap = new Map(plan.repeatLast.map((row) => [positionKey(row), row.target]));
@@ -599,8 +733,30 @@ function replayCSV(csv, options = {}) {
           if (prefix.some((set) => !set.completed)) summary.leakage.violations += 1;
           prescription = coach.reviseAfterSet(prescription, { at: session.at, sets: prefix }, actual.setId);
           inspect(prescription);
+          const suggestion = prescription.exercises[0].nextAction.thisSession;
+          if (suggestion.code === "back_off_load") {
+            const next = prescription.sets.find((row) => row.setId === suggestion.setIds[0]);
+            const targetLoad = physical(next.target.load, next.target.unit);
+            const proposalLoad = physical(suggestion.proposal.load, suggestion.proposal.unit);
+            summary.bounds.backoffProposals += 1;
+            backoffReductionTotal += (targetLoad - proposalLoad) / targetLoad;
+          }
         }
       });
+      recordBoundsExposure(summary, prescription, prefix.length > 0);
+      prescription = coach.previewNextSession(prescription, plan.input, { at: session.at, final: true,
+        exposures: [{ exerciseId: prescription.exercises[0].exerciseId, exposureId: observed.exposureId,
+          date: observed.date, isDeload: observed.isDeload, sessionIsDeload: observed.sessionIsDeload }] });
+      inspect(prescription);
+      const preview = prescription.exercises[0].nextAction.nextSession;
+      if (preview) {
+        summary.bounds.previewsProduced += 1;
+        if (preview.considerDeload) summary.bounds.considerDeload += 1;
+        pendingPreviews.set(key, { targets: preview.targets,
+          signature: coach.stableDigest(prescription.stableTargets[0]),
+          hadRowsOutsidePlan: actualRows.some((record, index) => !slots[index] || !coachMap.has(positionKey(slots[index]))),
+          hadWithoutTypedRpe: actualRows.some((record) => number(record.rpe) === null) });
+      }
       summary.setAccounting.commonScoredSets += commonCount;
       coverage.setsScored += commonCount;
       summary.setAccounting.actualSetsOutsideCommonPlan += actualRows.length - commonCount;
@@ -642,6 +798,14 @@ function replayCSV(csv, options = {}) {
     coverage.coverage = coverage.actualWorkingSets
       ? coverage.setsScored / coverage.actualWorkingSets : null;
   });
+  const bounds = summary.bounds;
+  bounds.flaggedSetRate = bounds.evaluatedWorkingSets ? bounds.flaggedSets / bounds.evaluatedWorkingSets : null;
+  bounds.flaggedReadySetRate = bounds.setsWithReadyBaseline ? bounds.flaggedSets / bounds.setsWithReadyBaseline : null;
+  bounds.exposureFlagRate = bounds.evaluatedExposures ? bounds.exposuresWithFlags / bounds.evaluatedExposures : null;
+  bounds.exposureBelowFlagRate = bounds.evaluatedExposures ? bounds.exposuresWithBelowFlags / bounds.evaluatedExposures : null;
+  bounds.meanBackoffReductionFraction = bounds.backoffProposals ? backoffReductionTotal / bounds.backoffProposals : null;
+  bounds.previewAgreement.rate = bounds.previewAgreement.compared
+    ? bounds.previewAgreement.matched / bounds.previewAgreement.compared : null;
   summary.leakage.passed = summary.leakage.violations === 0;
   return summary;
 }

@@ -84,15 +84,23 @@
       ],
       "properties": {
         "contractVersion": {
-          "const": "comprehensive-fitness-coach/1.0.0"
+          "enum": [
+            "comprehensive-fitness-coach/1.0.0",
+            "comprehensive-fitness-coach/1.1.0"
+          ]
         },
         "engineVersion": {
-          "type": "string",
-          "minLength": 1
+          "enum": [
+            "comprehensive-fitness-coach-engine/1.0.3",
+            "comprehensive-fitness-coach-engine/1.0.4",
+            "comprehensive-fitness-coach-engine/1.1.0"
+          ]
         },
         "parameterVersion": {
-          "type": "string",
-          "minLength": 1
+          "enum": [
+            "comprehensive-fitness-coach-parameters/1.0.0",
+            "comprehensive-fitness-coach-parameters/1.1.0"
+          ]
         },
         "evaluationId": {
           "type": "string",
@@ -154,6 +162,306 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 160
+              },
+              "revisionReplay": {
+                "type": "object",
+                "required": [
+                  "generation",
+                  "factsDigest",
+                  "facts",
+                  "undoLocks",
+                  "enabled",
+                  "at"
+                ],
+                "properties": {
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "factsDigest": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "facts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "setId",
+                        "completed",
+                        "skipped",
+                        "edited",
+                        "load",
+                        "unit",
+                        "reps",
+                        "rpe",
+                        "rpeSource",
+                        "completionOrder",
+                        "prescribedTarget",
+                        "editedTarget"
+                      ],
+                      "properties": {
+                        "setId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "completed": {
+                          "type": "boolean"
+                        },
+                        "skipped": {
+                          "type": "boolean"
+                        },
+                        "edited": {
+                          "type": "boolean"
+                        },
+                        "load": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "unit": {
+                          "enum": [
+                            null,
+                            "lb",
+                            "kg"
+                          ]
+                        },
+                        "reps": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rpe": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 10
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rpeSource": {
+                          "enum": [
+                            "typed",
+                            "unknown"
+                          ]
+                        },
+                        "completionOrder": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "prescribedTarget": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "load",
+                                "unit",
+                                "reps"
+                              ],
+                              "properties": {
+                                "load": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "unit": {
+                                  "enum": [
+                                    null,
+                                    "lb",
+                                    "kg"
+                                  ]
+                                },
+                                "reps": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "editedTarget": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "load",
+                                "unit",
+                                "reps"
+                              ],
+                              "properties": {
+                                "load": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "unit": {
+                                  "enum": [
+                                    null,
+                                    "lb",
+                                    "kg"
+                                  ]
+                                },
+                                "reps": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "freezeOrder": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "downwardIssueOrder": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "undoLocks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "setId",
+                        "target"
+                      ],
+                      "properties": {
+                        "setId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "target": {
+                          "type": "object",
+                          "required": [
+                            "load",
+                            "unit",
+                            "reps"
+                          ],
+                          "properties": {
+                            "load": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "unit": {
+                              "enum": [
+                                null,
+                                "lb",
+                                "kg"
+                              ]
+                            },
+                            "reps": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "downwardIssueOrder": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "bounds": {
+                "$ref": "#/$defs/coachBounds"
+              },
+              "nextAction": {
+                "$ref": "#/$defs/coachNextAction"
               }
             },
             "additionalProperties": true
@@ -201,10 +509,193 @@
             },
             "additionalProperties": true
           }
+        },
+        "recoveryShadow": {
+          "$ref": "#/$defs/coachRecoveryShadow"
         }
       },
       "additionalProperties": false,
-      "x-runtime-validation": "ComprehensiveFitnessCoach.validatePrescription plus current-model cross-ownership validation. Deleted exercise/set ids and engine virtual rows are allowed; other owners are rejected. Strict import rejects invalid coaching atomically; local recovery suppresses it and preserves logging."
+      "oneOf": [
+        {
+          "properties": {
+            "recoveryShadow": false,
+            "contractVersion": {
+              "const": "comprehensive-fitness-coach/1.0.0"
+            },
+            "engineVersion": {
+              "const": "comprehensive-fitness-coach-engine/1.0.3"
+            },
+            "parameterVersion": {
+              "const": "comprehensive-fitness-coach-parameters/1.0.0"
+            },
+            "exercises": {
+              "items": {
+                "properties": {
+                  "revisionReplay": {
+                    "properties": {
+                      "facts": {
+                        "items": {
+                          "properties": {
+                            "downwardIssueOrder": false,
+                            "freezeOrder": false
+                          }
+                        }
+                      },
+                      "undoLocks": {
+                        "items": {
+                          "properties": {
+                            "downwardIssueOrder": false
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "bounds": false,
+                  "nextAction": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "recoveryShadow": false,
+            "contractVersion": {
+              "const": "comprehensive-fitness-coach/1.0.0"
+            },
+            "engineVersion": {
+              "const": "comprehensive-fitness-coach-engine/1.0.4"
+            },
+            "parameterVersion": {
+              "const": "comprehensive-fitness-coach-parameters/1.0.0"
+            },
+            "exercises": {
+              "items": {
+                "properties": {
+                  "revisionReplay": {
+                    "properties": {
+                      "facts": {
+                        "items": {
+                          "properties": {
+                            "downwardIssueOrder": false,
+                            "completionOrder": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "freezeOrder"
+                          ]
+                        }
+                      },
+                      "undoLocks": {
+                        "items": {
+                          "properties": {
+                            "downwardIssueOrder": false
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "bounds": false,
+                  "nextAction": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "recoveryShadow"
+          ],
+          "properties": {
+            "contractVersion": {
+              "const": "comprehensive-fitness-coach/1.1.0"
+            },
+            "engineVersion": {
+              "const": "comprehensive-fitness-coach-engine/1.1.0"
+            },
+            "parameterVersion": {
+              "const": "comprehensive-fitness-coach-parameters/1.1.0"
+            },
+            "exercises": {
+              "items": {
+                "properties": {
+                  "revisionReplay": {
+                    "properties": {
+                      "facts": {
+                        "items": {
+                          "properties": {
+                            "downwardIssueOrder": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "completionOrder": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "freezeOrder",
+                            "downwardIssueOrder"
+                          ]
+                        }
+                      },
+                      "undoLocks": {
+                        "items": {
+                          "properties": {
+                            "downwardIssueOrder": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "downwardIssueOrder"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "bounds",
+                  "nextAction",
+                  "revisionReplay"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "x-runtime-validation": "Version branches describe archived 1.0.3/1.0.4 and current 1.1.0 stored shapes. ComprehensiveFitnessCoach.validatePrescription remains authoritative for exact nested role/exercise/set keys, cross-field invariants, parameter-specific bounds and current-model ownership. Strict import rejects invalid coaching atomically; local recovery quarantines invalid metadata while preserving observations. Archived JSON is preserved without migration."
     },
     "session": {
       "type": "object",
@@ -331,6 +822,508 @@
         }
       },
       "additionalProperties": true
+    },
+    "coachBounds": {
+      "type": "object",
+      "required": [
+        "status",
+        "baselines",
+        "reference",
+        "flags"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ready",
+            "insufficient_history",
+            "not_evaluated"
+          ]
+        },
+        "baselines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "metric",
+              "position",
+              "sampleSize",
+              "center",
+              "spread"
+            ],
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "metric": {
+                "enum": [
+                  "vs_last",
+                  "set_drop"
+                ]
+              },
+              "position": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sampleSize": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 30
+              },
+              "center": {
+                "type": "number"
+              },
+              "spread": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "reference": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "position",
+              "exposureId",
+              "load",
+              "unit",
+              "reps"
+            ],
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "position": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "exposureId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "load": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  null,
+                  "lb",
+                  "kg"
+                ]
+              },
+              "reps": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "setId",
+              "metric",
+              "direction",
+              "value",
+              "expected",
+              "center",
+              "low",
+              "high",
+              "comparedSetId",
+              "comparedExposureId",
+              "text"
+            ],
+            "properties": {
+              "setId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "metric": {
+                "enum": [
+                  "vs_last",
+                  "set_drop"
+                ]
+              },
+              "direction": {
+                "enum": [
+                  "below",
+                  "above"
+                ]
+              },
+              "value": {
+                "type": "number"
+              },
+              "expected": {
+                "type": "number"
+              },
+              "center": {
+                "type": "number"
+              },
+              "low": {
+                "type": "number"
+              },
+              "high": {
+                "type": "number"
+              },
+              "comparedSetId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "comparedExposureId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "text": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "coachNextAction": {
+      "type": "object",
+      "required": [
+        "thisSession",
+        "nextSession"
+      ],
+      "properties": {
+        "thisSession": {
+          "type": "object",
+          "required": [
+            "code",
+            "flagSetId",
+            "setIds",
+            "proposal",
+            "text"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "none",
+                "continue_as_planned",
+                "back_off_load",
+                "remaining_optional",
+                "confirm_or_continue",
+                "follow_revision"
+              ]
+            },
+            "flagSetId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "setIds": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "proposal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "load",
+                    "unit",
+                    "reps"
+                  ],
+                  "properties": {
+                    "load": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "unit": {
+                      "enum": [
+                        "lb",
+                        "kg"
+                      ]
+                    },
+                    "reps": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "text": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "nextSession": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "codes",
+                "plannedSetCount",
+                "targets",
+                "flagged",
+                "considerDeload",
+                "text",
+                "at"
+              ],
+              "properties": {
+                "codes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "seed",
+                      "add_reps",
+                      "add_load",
+                      "hold",
+                      "deteriorating_hold",
+                      "reduce_load",
+                      "increment_too_coarse",
+                      "add_set",
+                      "remove_set",
+                      "readiness_hold",
+                      "exception_suppressed",
+                      "layoff_reentry",
+                      "injury_reentry",
+                      "deload_marked",
+                      "factual_only"
+                    ]
+                  }
+                },
+                "plannedSetCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "role",
+                      "position",
+                      "load",
+                      "unit",
+                      "reps"
+                    ],
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "load": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unit": {
+                        "enum": [
+                          null,
+                          "lb",
+                          "kg"
+                        ]
+                      },
+                      "reps": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "flagged": {
+                  "enum": [
+                    null,
+                    "below",
+                    "above",
+                    "mixed"
+                  ]
+                },
+                "considerDeload": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "coachRecoveryShadow": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "measurementDate",
+            "markers",
+            "adverseCount",
+            "candidateHold",
+            "applied"
+          ],
+          "properties": {
+            "measurementDate": {
+              "type": "string",
+              "format": "date"
+            },
+            "markers": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "metric",
+                  "status",
+                  "baselineDays"
+                ],
+                "properties": {
+                  "metric": {
+                    "enum": [
+                      "sleep",
+                      "hrv",
+                      "resting_heart_rate"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "no_observation",
+                      "no_baseline",
+                      "below",
+                      "above",
+                      "usual"
+                    ]
+                  },
+                  "baselineDays": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 28
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "adverseCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "candidateHold": {
+              "type": "boolean"
+            },
+            "applied": {
+              "const": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

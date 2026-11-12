@@ -26,7 +26,7 @@ When these disagree, do not silently revive the older behavior. Record a concret
 | `docs/DECISION_ENGINE.md` | Current stable-target, exception, grade, and historical-decision boundary. |
 | `docs/UI_UX.md` | Current two-destination screen and interaction contract, including locally implemented Loaded Bar Today, workout and Settings flows. |
 | `docs/ROADMAP.md` | Current milestone status, next gates, risks, and exclusions. |
-| `docs/redesign/coach/COACH_V1_CONTRACT.md` | Governing per-session coach intent under D-028; D-029 records integration deviations awaiting review. |
+| `docs/redesign/coach/COACH_V1_CONTRACT.md` | Governing per-session coach intent under D-028, amended by D-030 (bounds flag, suggested next action, recovery as context, stored versions); D-029 records integration deviations awaiting review. |
 | `coach-concepts/LOADED_BAR_SPEC.md` | Loaded Bar UI direction and equipment rules; status is qualified in the spec. |
 | `docs/redesign/STATUS.md` | Redesign-specific implementation and acceptance status. |
 | `docs/redesign/implementation/IMPLEMENTATION_EXECPLAN.md` | Sequential milestone execution plan and temporary-structure ledger. |

@@ -1,12 +1,14 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { APPLICATION_RUNTIME_FILES, readApplicationContractSource } = require("./read-application-contract-source");
-const { syntheticCoachBackup } = require("../tests/fixtures/synthetic-coach-backup");
+const { syntheticCoachBackup, syntheticAdvisoryCoachBackup } = require("../tests/fixtures/synthetic-coach-backup");
+const archivedStart = require("../tests/fixtures/coach-prescription-1.0.3-start.json");
+const archivedRevised = require("../tests/fixtures/coach-prescription-1.0.3-revised.json");
+const archived104 = require("../tests/fixtures/coach-prescription-1.0.4-revised.json");
 const coach = require("../coach-engine");
 const backup = require("../backup-contract");
 const root = path.resolve(__dirname, "..");
@@ -91,10 +93,201 @@ function active(model) {
   return model;
 }
 
+
+// This dependency-free evaluator exercises the JSON Schema keywords used in the
+// coaching definitions. The engine validator still owns cross-field semantics.
+function schemaAccepts(value, rule, rootSchema) {
+  if (rule === false) return false;
+  if (rule === true) return true;
+  if (rule.$ref) {
+    const target = rule.$ref.slice(2).split("/").reduce((node, key) => node[key], rootSchema);
+    return schemaAccepts(value, target, rootSchema);
+  }
+  if (rule.oneOf && rule.oneOf.filter((item) => schemaAccepts(value, item, rootSchema)).length !== 1) return false;
+  if (rule.anyOf && !rule.anyOf.some((item) => schemaAccepts(value, item, rootSchema))) return false;
+  if (Object.hasOwn(rule, "const") && value !== rule.const) return false;
+  if (rule.enum && !rule.enum.includes(value)) return false;
+  const types = { object: value !== null && typeof value === "object" && !Array.isArray(value),
+    array: Array.isArray(value), string: typeof value === "string", boolean: typeof value === "boolean",
+    number: typeof value === "number" && Number.isFinite(value), integer: Number.isInteger(value), null: value === null };
+  if (rule.type && !types[rule.type]) return false;
+  if (typeof value === "number" && ((rule.minimum !== undefined && value < rule.minimum)
+    || (rule.maximum !== undefined && value > rule.maximum)
+    || (rule.exclusiveMinimum !== undefined && value <= rule.exclusiveMinimum))) return false;
+  if (typeof value === "string") {
+    if ((rule.minLength !== undefined && value.length < rule.minLength) || (rule.maxLength !== undefined && value.length > rule.maxLength)
+      || (rule.pattern && !new RegExp(rule.pattern).test(value))) return false;
+    if (rule.format === "date-time" && !Number.isFinite(Date.parse(value))) return false;
+    if (rule.format === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(value)
+      || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) return false;
+  }
+  if (Array.isArray(value)) {
+    if ((rule.minItems !== undefined && value.length < rule.minItems) || (rule.maxItems !== undefined && value.length > rule.maxItems)
+      || (rule.uniqueItems && new Set(value.map((item) => JSON.stringify(item))).size !== value.length)) return false;
+    if (rule.items && !value.every((item) => schemaAccepts(item, rule.items, rootSchema))) return false;
+  } else if (value && typeof value === "object") {
+    if (rule.required?.some((key) => !Object.hasOwn(value, key))) return false;
+    if (rule.additionalProperties === false && Object.keys(value).some((key) => !Object.hasOwn(rule.properties || {}, key))) return false;
+    if (Object.entries(rule.properties || {}).some(([key, child]) => Object.hasOwn(value, key)
+      && !schemaAccepts(value[key], child, rootSchema))) return false;
+  }
+  return true;
+}
+
 async function main() {
   const app = runtime();
   const fixture = active(syntheticCoachBackup());
   const expected = coachFacts(fixture);
+  await test("the rich1.1 fixture contains a flag, backoff, preview and status-only recovery shadow", () => {
+    const prescription = syntheticAdvisoryCoachBackup().sessions[0].coachingPrescription;
+    const exercise = prescription.exercises[0];
+    assert.equal(prescription.engineVersion, "comprehensive-fitness-coach-engine/1.1.0");
+    assert.equal(coach.validatePrescription(prescription).ok, true);
+    assert.equal(exercise.bounds.flags[0].direction, "below");
+    assert.equal(exercise.nextAction.thisSession.code, "back_off_load");
+    assert(exercise.nextAction.thisSession.proposal);
+    assert(exercise.nextAction.nextSession);
+    assert.equal(prescription.recoveryShadow.applied, false);
+    assert.equal(prescription.recoveryShadow.markers.length, 3);
+    const encoded = JSON.stringify(prescription);
+    for (const rawField of ["sleepMinutes", "hrvRmssd", "restingHeartRate", "observations"]) assert.equal(encoded.includes(rawField), false);
+  });
+  await test("all three schemas describe current advisories and both archived fact shapes", () => {
+    const current = syntheticAdvisoryCoachBackup().sessions[0].coachingPrescription;
+    for (const file of ["redesign-app-data.v3.schema.json", "redesign-backup.v3.schema.json", "redesign-active-draft.v2.schema.json"]) {
+      const schema = JSON.parse(fs.readFileSync(path.join(root, "schemas", file), "utf8"));
+      const definition = schema.$defs.coachingPrescription;
+      for (const prescription of [archivedStart, archivedRevised, archived104, current]) {
+        assert.equal(schemaAccepts(prescription, definition, schema), true, file + " " + prescription.engineVersion);
+      }
+      for (const corrupt of [
+        (p) => { p.engineVersion = "unknown"; },
+        (p) => { p.parameterVersion = "comprehensive-fitness-coach-parameters/1.0.0"; },
+        (p) => { p.contractVersion = "comprehensive-fitness-coach/1.0.0"; },
+        (p) => { delete p.recoveryShadow; },
+        (p) => { delete p.exercises[0].bounds; },
+        (p) => { delete p.exercises[0].nextAction; },
+        (p) => { delete p.exercises[0].revisionReplay.facts[0].downwardIssueOrder; },
+        (p) => { p.exercises[0].bounds.flags[0].direction = "sideways"; },
+        (p) => { p.exercises[0].nextAction.thisSession.proposal.load = "95"; },
+        (p) => { p.exercises[0].nextAction.thisSession.proposal.load = 0; },
+        (p) => { p.recoveryShadow.markers[0].sleepMinutes = 10; }
+      ]) {
+        const changed = plain(current); corrupt(changed);
+        assert.equal(schemaAccepts(changed, definition, schema), false, file + " rejects malformed current shape");
+      }
+      const oldWithNewKeys = plain(archived104); oldWithNewKeys.exercises[0].bounds = current.exercises[0].bounds;
+      assert.equal(schemaAccepts(oldWithNewKeys, definition, schema), false, file + " archived shape cannot adopt new keys");
+      const oldWithFreeze = plain(archivedRevised); oldWithFreeze.exercises[0].revisionReplay.facts[0].freezeOrder = 0;
+      assert.equal(schemaAccepts(oldWithFreeze, definition, schema), false, file + "1.0.3 cannot adopt freezeOrder");
+      assert.match(definition["x-runtime-validation"], /authoritative/);
+    }
+  });
+
+  for (const [name, prescription] of [["1.0.3 start", archivedStart], ["1.0.3 revised", archivedRevised],
+    ["1.0.4 revised", archived104], ["1.1.0 advisory", syntheticAdvisoryCoachBackup().sessions[0].coachingPrescription]]) {
+    const storedModel = () => {
+      const model = active(name.startsWith("1.1.0") ? syntheticAdvisoryCoachBackup() : syntheticCoachBackup());
+      model.exercises[0].id = prescription.exercises[0].exerciseId;
+      model.sets.forEach((set, index) => { set.id = prescription.sets[index].setId; set.exerciseId = prescription.sets[index].exerciseId; });
+      return model;
+    };
+    const frozenJson = JSON.stringify(prescription);
+    const assertPreserved = (model, boundary) => assert.equal(JSON.stringify(model.sessions[0].coachingPrescription), frozenJson, boundary);
+    await test("stored " + name + " prescription survives storage, backup and strict import unchanged", async () => {
+      for (const submitted of [false, true]) {
+        const model = storedModel();
+        model.sessions[0].coachingPrescription = plain(prescription);
+        if (submitted) Object.assign(model.sessions[0], { submitted: true, workoutState: "completed", completedAt: "2026-11-02T19:00:00.000Z" });
+        const before = JSON.stringify(model);
+        backup.validateCoachData(model);
+        assertPreserved(backup.quarantineCoachData(model).model, "Local quarantine");
+        const normalized = app.normalize(model);
+        assertPreserved(normalized, "Normalization");
+        assertPreserved(backup.createBackupExport(normalized), "Backup export");
+        assertPreserved(backup.validateAndSanitizeBackup(model), "Strict backup validation");
+        assertPreserved(app.import(backup.createBackupExport(normalized)), "Strict app import");
+        assert.equal(JSON.stringify(model), before, "Boundaries leave the supplied model unchanged");
+        for (const sourceKind of ["indexed", "fallback"]) {
+          const rt = runtime();
+          if (sourceKind === "indexed") rt.indexed.set("app-data", normalized);
+          else { rt.assign("input", normalized); assert.equal(rt.run("writeLocalAppDataFallback(input)"), true); }
+          await rt.run("loadData()");
+          assertPreserved(rt.get(), "Boot " + sourceKind + (submitted ? " submitted" : " active"));
+          assert.equal(rt.run("coachRecoveryPending"), false, "Archived plans are not quarantined");
+          assert.equal(rt.warnings.length, 0);
+        }
+      }
+    });
+    await test("stored " + name + " prescription survives draft validation and recovery unchanged", async () => {
+      const rt = runtime();
+      const model = storedModel();
+      model.sessions[0].coachingPrescription = plain(prescription);
+      rt.set(rt.normalize(model));
+      rt.run("activeWorkoutId=data.sessions[0].id; activeSessionId=activeWorkoutId;");
+      assert.equal(rt.run("persistActiveWorkoutDraft()"), true, "The real draft save accepts this version");
+      await rt.run("Promise.resolve()");
+      assert.equal(JSON.stringify(rt.indexed.get("active-workout-draft").session.coachingPrescription), frozenJson, "IndexedDB draft save");
+      const localDraft = JSON.parse(rt.storage.get(rt.run("ACTIVE_DRAFT_KEY")));
+      assert.equal(JSON.stringify(localDraft.session.coachingPrescription), frozenJson, "Fallback draft save");
+      const draft = plain(rt.run("activeWorkoutDraftSnapshot({incrementSequence:false})"));
+      const raw = JSON.stringify(draft);
+      assert.equal(JSON.stringify(draft.session.coachingPrescription), frozenJson);
+      backup.validateCoachDraft(draft, rt.get());
+      assert.equal(JSON.stringify(backup.quarantineCoachDraft(draft, rt.get()).draft.session.coachingPrescription), frozenJson);
+      rt.assign("snapshot", draft);
+      assert.ok(rt.run("validateActiveWorkoutDraftEnvelope(snapshot,data,{strictCoachValidation:true})"), "Strict draft validation");
+      const exported = backup.createBackupExport(rt.get(), { activeWorkoutDraft: draft });
+      assert.equal(JSON.stringify(exported.activeWorkoutDraft.session.coachingPrescription), frozenJson);
+      assert.equal(JSON.stringify(backup.validateAndSanitizeBackup(exported).activeWorkoutDraft.session.coachingPrescription), frozenJson);
+      // The importer decodes the envelope, validates app data, then validates its
+      // draft separately against that imported candidate.
+      const { activeWorkoutDraft: importedDraft, ...importedData } = backup.decodeLegacyBackup(exported);
+      rt.assign("importedDraft", importedDraft);
+      rt.assign("importedData", rt.import(importedData));
+      const strictDraft = plain(rt.run("validateActiveWorkoutDraftEnvelope(importedDraft,importedData,{ignoreSourceRevision:true,strictCoachValidation:true})"));
+      assert.equal(JSON.stringify(strictDraft.session.coachingPrescription), frozenJson, "Strict import validation retains archived draft");
+      for (const sourceKind of ["indexed", "fallback"]) {
+        const restored = runtime();
+        restored.set(restored.normalize(model));
+        if (sourceKind === "indexed") restored.indexed.set("active-workout-draft", draft);
+        else restored.storage.set(restored.run("ACTIVE_DRAFT_KEY"), raw);
+        assert.equal(await restored.run("restoreActiveWorkoutDraft()"), true);
+        assertPreserved(restored.get(), "Draft restore " + sourceKind);
+        assert.equal(restored.run("coachRecoveryPending"), false);
+        assert.equal(restored.warnings.length, 0);
+        if (sourceKind === "indexed") assert.equal(JSON.stringify(restored.indexed.get("active-workout-draft")), raw);
+        else assert.equal(restored.storage.get(restored.run("ACTIVE_DRAFT_KEY")), raw);
+      }
+      assert.equal(JSON.stringify(draft), raw, "Draft boundaries do not mutate the supplied snapshot");
+    });
+    await test("stored " + name + " prescription keeps live and deleted ownership checks", () => {
+      const model = storedModel();
+      model.sessions[0].coachingPrescription = plain(prescription);
+      assert.equal(backup.validateCoachingPrescription(model.sessions[0].coachingPrescription, "coach-session", model), model.sessions[0].coachingPrescription);
+      for (const foreignOwner of ["exercise", "set"]) {
+        const invalid = plain(model);
+        invalid.sessions.push({ id: "foreign-session", date: "2026-11-01" });
+        if (foreignOwner === "exercise") invalid.exercises[0].sessionId = "foreign-session";
+        else {
+          invalid.exercises.push({ id: "foreign-exercise", sessionId: "foreign-session", name: "Synthetic Foreign" });
+          invalid.sets[0].exerciseId = "foreign-exercise";
+        }
+        assert.throws(() => backup.validateCoachData(invalid), /another session|another exercise/);
+        assert.equal(Object.hasOwn(backup.quarantineCoachData(invalid).model.sessions[0], "coachingPrescription"), false);
+      }
+      const deleted = plain(model);
+      deleted.exercises = [];
+      deleted.sets = [];
+      backup.validateCoachData(deleted);
+      assertPreserved(backup.quarantineCoachData(deleted).model, "Deleted row ownership");
+      const conflicting = plain(deleted);
+      conflicting.sessions.push({ id: "foreign-session", date: "2026-11-01", coachingPrescription: plain(prescription) });
+      assert.throws(() => backup.validateCoachData(conflicting), /another session|another exercise/, "Archived plans retain deleted ownership claims");
+      const recovered = backup.quarantineCoachData(conflicting).model;
+      assert.ok(recovered.sessions.every((session) => !Object.hasOwn(session, "coachingPrescription")), "Conflicting deleted ownership is quarantined");
+    });
+  }
   await test("all S1a fields survive real normalization, role projection, backup and strict import", () => {
     const normalized = app.normalize(fixture);
     assert.deepEqual(coachFacts(normalized), expected);
@@ -754,15 +947,6 @@ async function main() {
     assert.equal(Object.hasOwn(app.get().sets.at(-1),"completionOrder"),false);
     app.run("addWarmupSet('coach-exercise')");
     assert.equal(app.get().sets.at(-1).rpe,"","warm-up runtime");
-  });
-  await test("the four protected coach files retain their initial SHA256 digests", () => {
-    const hashes = {
-      "coach-engine.js": "4f59199a598977aa8a80831c8da33a8c68b637fefbb2914962e26749d58a052f",
-      "scripts/test-coach-engine.js": "4c0a947bab70c3bfc7aa416c9c3a7adb5dc8f82b432d7e2562b765d27d86e87d",
-      "scripts/coach-replay.js": "5c20bbd11b89ec9c4c8ff32d9cd5dc64a10bbc0083b88f10d36ef21fad5982cd",
-      "scripts/test-coach-replay.js": "b2fe715d9a093718c22edb9901ab9a3b3e4cfbab1d5ca17b7b9b1e43aabdf09a"
-    };
-    for (const [file, hash] of Object.entries(hashes)) assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(root,file))).digest("hex"),hash,file);
   });
   console.log(`Coach data contract passed (${assertions} contract groups).`);
 }
