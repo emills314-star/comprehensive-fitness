@@ -19,7 +19,7 @@ The zero-based redesign below is superseded for new work by [D-031](DECISION_LOG
 | M3/M4 notices, monitor, experiments | Not started |
 | M5 root swap and removal | Not started; needs separate authorization |
 
-The push-backend Lua defect (scripts dead since `a8d4166`) is fixed and deployed; the hosted Redis database was replaced after Upstash deleted it for inactivity, and a weekly keepalive is implemented locally. Open items: iPhone install, a phone-scheduled rest alert, and the Redis token rotation decision. Details in [`../ROADMAP.md`](../ROADMAP.md).
+The push-backend Lua defect (scripts dead since `a8d4166`) is fixed and deployed; the hosted Redis database was replaced after Upstash deleted it for inactivity, and a weekly keepalive is implemented locally. Lock-screen rest alerts are verified on the iPhone (2026-12-05). Open items: the owner's phone acceptance (a real workout, backup round-trip, suspension), a delivered reminder, and the first keepalive run. Details in [`../ROADMAP.md`](../ROADMAP.md).
 
 ## Product authority
 
