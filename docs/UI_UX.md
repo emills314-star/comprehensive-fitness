@@ -1,6 +1,6 @@
 # UI and UX
 
-## Strong Coach app (`/app/`) - IMPLEMENTED LOCALLY, 2026-12-04; phone acceptance open
+## Strong Coach app (`/app/`) - DEPLOYED 2026-12-05; phone acceptance open
 
 **Visual reference:** the approved prototype `redesign/strong-coach-prototype/index.html` (approved by Erik 2026-12-04), its `NOTES.md` and `screenshots/`. The build keeps its markup, "Blue & Gold" tokens and interactions and removes its synthetic data and demo hooks. Theme follows the system, or Light or Dark from Settings. Build contract: [`redesign/coach/APP_BUILD_SPEC.md`](redesign/coach/APP_BUILD_SPEC.md) §4-5. The sections below this one describe the old app at `/`.
 

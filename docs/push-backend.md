@@ -7,8 +7,10 @@
 - **Workout cloud copy:** **REMOVED / HTTP 410**
 - **Legacy remote workout cleanup:** **IMPLEMENTED LOCALLY, BOUNDED AND RESUMABLE**
 - **Production/device status:** **NEEDS REVIEW**
-- **Strong Coach inactivity reminder (`/api/push/reminder`):** **IMPLEMENTED LOCALLY, 2026-12-04**; not deployed
-- **Redis Lua script defect (since `a8d4166`, 2026-07-12):** **FIXED LOCALLY, 2026-12-04**; hosted verification **NEEDS REVIEW** until a deploy is authorized
+- **Strong Coach inactivity reminder (`/api/push/reminder`):** **DEPLOYED 2026-12-05 (`f71d9c7`, PR #12)**; served by `schedule.js` through a `vercel.json` rewrite. A hosted cancel call answered normally; a scheduled and delivered reminder on a phone is **NEEDS REVIEW**
+- **Redis Lua script defect (since `a8d4166`, 2026-07-12):** **FIXED AND DEPLOYED 2026-12-05**; on hosted Redis a synthetic registration, reminder cancel and installation delete succeeded. Scheduling and delivering a rest alert from a phone is **NEEDS REVIEW**
+- **Hosted Redis replaced, 2026-12-05:** Upstash deleted the free database (`devoted-slug`, us-east-2) after 14 days without requests, so every Redis call failed ("The service could not complete this request."). Production now uses the existing database `notable-hog-183014` (us-east-1); old installation records were lost and phones register again. Its REST token was captured in an agent's screenshot while being set; rotating it is the owner's decision (**NEEDS REVIEW**)
+- **Weekly keepalive:** **IMPLEMENTED LOCALLY, 2026-12-05.** A Vercel cron (`vercel.json`, Mondays 15:00 UTC) calls `/api/push/config?keepalive=1`; from the cron runner only (its user agent, or the `CRON_SECRET` bearer when set) it writes `cf:keepalive` (40-day expiry), so the database is never idle 14 days. `scripts/test-push-keepalive.js` covers it. A hosted cron run is **NEEDS REVIEW**
 
 Comprehensive Fitness can use Web Push for background rest alerts. Foreground timers and the local IndexedDB workout log continue to work when the backend is unavailable.
 
@@ -16,14 +18,14 @@ The product no longer uploads workout/session/exercise/set mutations. `/api/sync
 
 Bounded cleanup remains for legacy workout and mutation keys that may already exist remotely. Installation deletion also remains so the user can revoke notification registration and delete the installation-scoped remote record.
 
-## Lua script defect - FIXED LOCALLY, 2026-12-04; pending deploy
+## Lua script defect - FIXED 2026-12-04; DEPLOYED 2026-12-05
 
 From `a8d4166` (2026-07-12) every Redis Lua script in `api/push/schedule.js`, `cancel.js`, `deliver.js`, `register.js` and `api/install/delete.js` began with a `-- tag` comment line and was built with `[...].join(";")`. That makes each whole script one line, which the leading `--` turns into a comment, so `EVAL` returned nil instead of running. Every step that relies on one of those scripts (scheduling, delivery claims, cancellation, registration and deletion) got nil where it expects a status. Rest alerts, for the old app as well, have very likely failed in production since 2026-07-12. This is reasoned from Lua semantics and the code, **not observed on hosted Redis**. The existing tests mock Redis and did not execute the scripts.
 
 The fix joins every such script with `"
 "`. `scripts/test-push-lua-scripts.js` scans every tagged script under `api/` (19 at present, including the reminder's) and fails on any other join or on a script with no executable line. Hosted verification, a registration and a delivered test push after an authorized deploy, is **NEEDS REVIEW**.
 
-## Strong Coach inactivity reminder - IMPLEMENTED LOCALLY, 2026-12-04
+## Strong Coach inactivity reminder - IMPLEMENTED 2026-12-04; DEPLOYED 2026-12-05
 
 The app at `/app/` registers its own installation through `/api/push/register` (id and bearer under `sc:` localStorage keys) and reuses `/api/push/schedule` and `/api/push/cancel` for rest alerts. Those are sent private by default: no exercise name, per D-027.
 

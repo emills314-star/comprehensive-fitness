@@ -14,12 +14,12 @@ The zero-based redesign below is superseded for new work by [D-031](DECISION_LOG
 | Milestone | Status |
 | --- | --- |
 | M0 safety | Implemented locally; scope narrowed by D-032 |
-| M1 logger at `/app/` ([`coach/APP_BUILD_SPEC.md`](coach/APP_BUILD_SPEC.md)) | Implemented locally; 17 Terra QA rounds (last one clean) and Astra's final review and re-review, whose findings are addressed locally at v43; Astra confirmed v43 ready for the owner's deploy decision (see ROADMAP). Awaiting Erik's phone acceptance and an authorized deploy. The coach ships as a preview, off by default. D-033 is partially implemented. |
+| M1 logger at `/app/` ([`coach/APP_BUILD_SPEC.md`](coach/APP_BUILD_SPEC.md)) | Implemented locally; 17 Terra QA rounds (last one clean) and Astra's final review and re-review, whose findings are addressed locally at v43; Astra confirmed v43 ready for the owner's deploy decision (see ROADMAP). Deployed 2026-12-05 (`f71d9c7`, PR #12); awaiting Erik's phone acceptance. The coach ships as a preview, off by default. D-033 is partially implemented. |
 | M2 replay and gates G1-G3 | Not started |
 | M3/M4 notices, monitor, experiments | Not started |
 | M5 root swap and removal | Not started; needs separate authorization |
 
-The push-backend Lua defect (scripts dead since `a8d4166`) is fixed locally and pending deploy. Open items: deploy authorization, a hosted push smoke test and iPhone install. Details in [`../ROADMAP.md`](../ROADMAP.md). Nothing is committed, pushed or deployed.
+The push-backend Lua defect (scripts dead since `a8d4166`) is fixed and deployed; the hosted Redis database was replaced after Upstash deleted it for inactivity, and a weekly keepalive is implemented locally. Open items: iPhone install, a phone-scheduled rest alert, and the Redis token rotation decision. Details in [`../ROADMAP.md`](../ROADMAP.md).
 
 ## Product authority
 
