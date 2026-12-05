@@ -315,6 +315,18 @@ checkAsync("rest pushes from the shared backend open /app/, never the old app", 
   assert.equal(box.context.module.exports.notificationUrl("https://evil.example/app/", "https://coach.example"), "https://coach.example/app/");
 });
 
+checkAsync("a rest alert takes its wording from the page's lock-screen card for the same workout", async () => {
+  const box = sandbox();
+  const cards = [{ tag: "fitness-rest-wk_a", data: { kind: "rest-card", workoutId: "wk_a", alertBody: "Bench Press · Set 3, 185 × 8" } }];
+  box.context.self.registration.getNotifications = async (filter = {}) => cards.filter((n) => !filter.tag || n.tag === filter.tag);
+  await box.dispatch("push", { data: { json: () => ({ title: "Rest complete", body: "Your next set is ready.", tag: "fitness-rest-wk_a", workoutId: "wk_a", timerId: "r_a" }) } });
+  assert.equal(box.shown[0].options.body, "Go: Bench Press · Set 3, 185 × 8");
+  assert.equal(box.shown[0].options.tag, "fitness-rest-wk_a", "replaces the card");
+  assert.equal(box.shown[0].options.silent, false);
+  await box.dispatch("push", { data: { json: () => ({ title: "Rest complete", body: "Your next set is ready.", tag: "fitness-rest-wk_b", workoutId: "wk_b", timerId: "r_b" }) } });
+  assert.equal(box.shown[1].options.body, "Your next set is ready.", "no card for that workout: the private wording");
+});
+
 checkAsync("a cancelled rest push is dropped; a visible app window gets the push instead", async () => {
   const box = sandbox();
   await box.dispatch("message", { data: { type: "SC_CANCEL_REST", ids: ["r_cancel"] }, source: box.client("x") });

@@ -1,6 +1,6 @@
 # Strong + Coach app: production build spec (M1 + coach preview)
 
-**Status:** IMPLEMENTED 2026-12-04; DEPLOYED 2026-12-05 (`f71d9c7`, PR #12). Terra's 17 QA rounds are done (the last clean); Astra's final review, re-review and final check (`artifacts/astra/final/`) found issues that are addressed locally at v43, which Astra confirmed ready for the owner's deploy decision (`artifacts/astra/final/CONFIRM_V43.md`). Erik's phone acceptance and a phone-scheduled push are open. This was the integration contract the build workstreams shared; where the code differs, see "Differences from the code" at the end.
+**Status:** IMPLEMENTED 2026-12-04; DEPLOYED 2026-12-05 (`f71d9c7`, PR #12). Terra's 17 QA rounds are done (the last clean); Astra's final review, re-review and final check (`artifacts/astra/final/`) found issues that are addressed locally at v43, which Astra confirmed ready for the owner's deploy decision (`artifacts/astra/final/CONFIRM_V43.md`). Lock-screen rest alerts are verified on the iPhone (2026-12-05); Erik's phone acceptance is open. This was the integration contract the build workstreams shared; where the code differs, see "Differences from the code" at the end.
 **Date:** 2026-12-04
 **Governs:** the new app under `app/`.
 **Approved design:** `redesign/strong-coach-prototype/index.html` (approved by Erik 2026-12-04), with its `NOTES.md` and `screenshots/`.
@@ -161,7 +161,7 @@ Plan §5 shows coach targets only after the M2 replay gates pass on unseen data.
 - The Playwright UI specs for `app/` pass.
 - The D-032 test passes: the old record is seeded, the new app is booted, imported into, used to save and cleared, and the old record and the un-prefixed localStorage are then byte-identical.
 - Every interactive surface has been screenshotted and reviewed in Terra rounds until no true issue remains, followed by Astra's final review.
-- Phone, lock-screen, hosted push and deployment stay unverified until Erik authorizes a deploy.
+- Deployed 2026-12-05; iPhone install and lock-screen rest alerts with sound are verified. Phone acceptance of a real workout, backup round-trip and suspension stays open.
 
 ## 7. Differences from the code (recorded 2026-12-04)
 
@@ -176,6 +176,7 @@ Additions the build made. The spec text above is unchanged; the code is the reco
 - **Extra exports.** `commands.js` adds `confirmEntry`, `setRowRest`, `setExerciseRests`, `setCoach` (the per-workout Coach switch), `setMinimized`, `viewDraft`/`viewExercise`, `applyNotice`/`dismissNotice`/`undoNotice`, `homeNotices` and `coachPick`. `coach.js` adds `deriveExercise`, `loadOverride`, `addWeightIssued`, `pendingPushes`, `breakPoints`, `isReturnToday` and `stepFor`. `planFor` also returns `kase` (`baseline`, `match` or `beat`).
 - **Reminder days:** the Settings choices are Off, 3, 4, 5 and 7 (6 is not offered). `/api/push/reminder` accepts 1-30 and caps at 7.
 - **Rest alerts** are private by default. `push.scheduleRest` sends the exercise name only with `includeName: true`, which no UI path sets.
+- **Lock-screen rest card (v44, IMPLEMENTED LOCALLY; NEEDS REVIEW on iPhone):** when the page hides during a rest, `push.showRestCard` shows a silent local notification with the end time, the next set (`nextUp`) and work sets done, under the rest alert's tag `fitness-rest-<workoutId>`; `clearRestCard` closes it when the page is visible again or the rest is cleared. The worker words the rest alert from the card of the same workout, so the lock screen names the next set while nothing workout-derived reaches the server (D-027). ASSUMPTION: iOS lets a hiding page show a notification and honours `silent`; if not, the card may be missing or chime.
 - **Foreground sound:** when a rest ends with the app visible it plays a short two-tone chime (Web Audio, unlocked by the first tap) and vibrates where supported. Audibility on the iPhone with the ringer switch off is not verified (NEEDS REVIEW).
 - **`PARAMS.reanchorEnabled`** is `true` in the preview. Plan §2.4 ships re-anchoring only if G3 passes.
 - **Old-app backups** are refused by `parseBackup`, with a pointer to Strong import.

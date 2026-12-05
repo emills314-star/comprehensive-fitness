@@ -7,9 +7,10 @@
 - **Workout cloud copy:** **REMOVED / HTTP 410**
 - **Legacy remote workout cleanup:** **IMPLEMENTED LOCALLY, BOUNDED AND RESUMABLE**
 - **Production/device status:** **NEEDS REVIEW**
-- **Strong Coach inactivity reminder (`/api/push/reminder`):** **DEPLOYED 2026-12-05 (`f71d9c7`, PR #12)**; served by `schedule.js` through a `vercel.json` rewrite. A hosted cancel call answered normally; a scheduled and delivered reminder on a phone is **NEEDS REVIEW**
-- **Redis Lua script defect (since `a8d4166`, 2026-07-12):** **FIXED AND DEPLOYED 2026-12-05**; on hosted Redis a synthetic registration, reminder cancel and installation delete succeeded. Scheduling and delivering a rest alert from a phone is **NEEDS REVIEW**
-- **Hosted Redis replaced, 2026-12-05:** Upstash deleted the free database (`devoted-slug`, us-east-2) after 14 days without requests, so every Redis call failed ("The service could not complete this request."). Production now uses the existing database `notable-hog-183014` (us-east-1); old installation records were lost and phones register again. Its REST token was captured in an agent's screenshot while being set; rotating it is the owner's decision (**NEEDS REVIEW**)
+- **Strong Coach inactivity reminder (`/api/push/reminder`):** **DEPLOYED 2026-12-05 (`f71d9c7`, PR #12)**; served by `schedule.js` through a `vercel.json` rewrite. A synthetic hosted schedule and cancel succeeded (QStash accepted the message); a reminder delivered to a phone is **NEEDS REVIEW**
+- **Redis Lua script defect (since `a8d4166`, 2026-07-12):** **FIXED AND DEPLOYED 2026-12-05**; on hosted Redis a synthetic registration, reminder cancel and installation delete succeeded. **VERIFIED ON IPHONE 2026-12-05:** a rest alert scheduled from the installed app reached the lock screen (signature verified on delivery) and played the notification sound once the phone was off silent mode
+- **QStash credentials refreshed, 2026-12-05:** the production `QSTASH_TOKEN` was invalid (every publish failed with `unable to authenticate: invalid token`, HTTP 502 to the app); the owner copied the current EU-region token and signing keys into Vercel and redeployed
+- **Hosted Redis replaced, 2026-12-05:** Upstash deleted the free database (`devoted-slug`, us-east-2) after 14 days without requests, so every Redis call failed ("The service could not complete this request."). Production now uses the existing database `notable-hog-183014` (us-east-1); old installation records were lost and phones register again. Its REST token was captured in an agent's screenshot while being set; the owner decided not to rotate it (2026-12-05)
 - **Weekly keepalive:** **IMPLEMENTED LOCALLY, 2026-12-05.** A Vercel cron (`vercel.json`, Mondays 15:00 UTC) calls `/api/push/config?keepalive=1`; from the cron runner only (its user agent, or the `CRON_SECRET` bearer when set) it writes `cf:keepalive` (40-day expiry), so the database is never idle 14 days. `scripts/test-push-keepalive.js` covers it. A hosted cron run is **NEEDS REVIEW**
 
 Comprehensive Fitness can use Web Push for background rest alerts. Foreground timers and the local IndexedDB workout log continue to work when the backend is unavailable.
@@ -27,7 +28,7 @@ The fix joins every such script with `"
 
 ## Strong Coach inactivity reminder - IMPLEMENTED 2026-12-04; DEPLOYED 2026-12-05
 
-The app at `/app/` registers its own installation through `/api/push/register` (id and bearer under `sc:` localStorage keys) and reuses `/api/push/schedule` and `/api/push/cancel` for rest alerts. Those are sent private by default: no exercise name, per D-027.
+The app at `/app/` registers its own installation through `/api/push/register` (id and bearer under `sc:` localStorage keys) and reuses `/api/push/schedule` and `/api/push/cancel` for rest alerts. Those are sent private by default: no exercise name, per D-027. The next-set wording on the lock screen comes from a local card the page leaves when it hides (v44, `app/lib/push.js` `showRestCard`); the worker reads it when the alert arrives, and it never reaches the server.
 
 `/api/push/reminder` (`api/_lib/reminder-endpoint.js`, shared logic in `api/_lib/reminder.js`). It is not a separate Vercel function: the Hobby plan allows 12 per deployment, so `vercel.json` rewrites the path to `/api/push/schedule?endpoint=reminder` and `schedule.js` hands the request to the reminder handler. `scripts/test-app-push-reminder.js` checks the rewrite and the 12-function limit:
 

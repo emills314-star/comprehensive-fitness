@@ -2,7 +2,7 @@
 // Views are HTML strings; clicks are delegated by data-act, typing by data-key. Nothing here holds synthetic data.
 
 import * as C from "./lib/commands.js";
-import { emptyState } from "./lib/model.js";
+import { emptyState, isWorkingType } from "./lib/model.js";
 import * as push from "./lib/push.js";
 import * as store from "./lib/store.js";
 import { A } from "./ui/actions.js";
@@ -16,7 +16,7 @@ import { ic } from "./ui/icons.js";
 import { modalHTML, toastHTML } from "./ui/modals.js";
 import { settingsView } from "./ui/settings.js";
 import { startView, teditHTML } from "./ui/start.js";
-import { checkHTML, coachHTML, exById, miniHTML, ringOff, sheetHTML } from "./ui/workout.js";
+import { checkHTML, coachHTML, exById, miniHTML, nextUp, ringOff, sheetHTML } from "./ui/workout.js";
 
 const root = document.getElementById("app");
 const sel = (v) => (window.CSS && CSS.escape ? CSS.escape(v) : String(v).replace(/["\\]/g, "\\$&"));
@@ -155,16 +155,31 @@ function unlockAudio() {
   } catch { audio = null; }
 }
 document.addEventListener("pointerdown", unlockAudio, { passive: true });
+// Over music or an audiobook in headphones: for the chime only, the page asks for a "transient" audio session
+// (Safari's Audio Session API), which briefly lowers the other audio instead of mixing quietly under it, then
+// goes back to "auto" so the idle page never holds the session. ASSUMPTION, NEEDS REVIEW on iPhone: where the
+// API is missing the chime mixes in as before; silent mode still mutes it.
+let duckTimer = 0;
+function duckOthers() {
+  try {
+    const session = navigator.audioSession;
+    if (!session || !("type" in session)) return;
+    session.type = "transient";
+    clearTimeout(duckTimer);
+    duckTimer = setTimeout(() => { try { session.type = "auto"; } catch { /* leave it */ } }, 1500);
+  } catch { /* no audio session API */ }
+}
 function chime() {
   try {
     if (!audio || audio.state !== "running") return;
+    duckOthers();
     const t = audio.currentTime;
-    [0, 0.22].forEach((offset, i) => {
+    [0, 0.22, 0.44].forEach((offset, i) => {
       const osc = audio.createOscillator(), gain = audio.createGain();
       osc.type = "sine";
-      osc.frequency.value = i ? 1320 : 880;
+      osc.frequency.value = i === 1 ? 1320 : 880;
       gain.gain.setValueAtTime(0.0001, t + offset);
-      gain.gain.exponentialRampToValueAtTime(0.25, t + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.4, t + offset + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.2);
       osc.connect(gain).connect(audio.destination);
       osc.start(t + offset);
@@ -436,9 +451,22 @@ function saveOnLeave() {
   if (!app.draft) { if (draftPending()) store.saveDraftNow(null); return; }
   store.saveDraftNow(app.draft); flushDraft();
 }
+// The lock-screen rest card (push.showRestCard): shown when the page hides during a rest, closed when it
+// is back. The page cannot update it while hidden, so it gives the end time, not a countdown.
+function showRestCardOnHide() {
+  const d = app.draft;
+  if (!d || !d.rest || !(d.rest.endsAt > Date.now()) || !app.state || !app.state.settings.restAlerts) return;
+  let next = null, progress = null;
+  try {
+    next = nextUp(d);
+    const work = d.exercises.filter((e) => !e.swappedTo).flatMap((e) => e.rows.filter((r) => isWorkingType(r.type)));
+    progress = { done: work.filter((r) => r.done).length, total: work.length };
+  } catch { /* the card still gives the end time */ }
+  push.showRestCard({ workoutId: d.id, endsAt: d.rest.endsAt, next, progress }).catch(() => undefined);
+}
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") saveOnLeave();
-  else render();
+  if (document.visibilityState === "hidden") { saveOnLeave(); showRestCardOnHide(); }
+  else { push.clearRestCard().catch(() => undefined); render(); }
 });
 window.addEventListener("pagehide", saveOnLeave);
 window.addEventListener("beforeunload", saveOnLeave);
