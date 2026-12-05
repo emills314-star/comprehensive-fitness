@@ -54,7 +54,7 @@
  * has closed.
  * ---------------------------------------------------------------------------
  */
-const CACHE_NAME = "strong-coach-v43";
+const CACHE_NAME = "strong-coach-v44";
 const CACHE_PREFIX = "strong-coach-";
 const SCOPE_PATH = "/app/";
 
@@ -131,6 +131,17 @@ function payloadCanceled(payload, now) {
     const expiresAt = canceledRests.get(String(id || ""));
     return Boolean(expiresAt && expiresAt > now);
   });
+}
+
+// The next-set line of the page's lock-screen rest card for this alert's workout, or "" (app/lib/push.js
+// showRestCard). A card for another workout, or none, leaves the server's private wording.
+async function restCardAlert(payload) {
+  try {
+    if (!payload.workoutId || !self.registration || typeof self.registration.getNotifications !== "function") return "";
+    const shown = await self.registration.getNotifications({ tag: String(payload.tag || "") });
+    const card = shown.find((n) => n.data && n.data.kind === "rest-card" && n.data.workoutId === payload.workoutId);
+    return card && typeof card.data.alertBody === "string" ? card.data.alertBody.slice(0, 200) : "";
+  } catch { return ""; }
 }
 
 // Notifications only ever open the app's own scope.
@@ -255,8 +266,11 @@ if (typeof self !== "undefined" && self.addEventListener) {
         return;
       }
       const reminder = payload.kind === "reminder";
+      // The server's rest alert is private ("Your next set is ready.", D-027). When the page left a lock-screen
+      // rest card for this workout, its next-set line words the alert instead; the alert replaces the card.
+      const cardText = reminder ? "" : await restCardAlert(payload);
       await self.registration.showNotification(String(payload.title || (reminder ? "Strong Coach" : "Rest complete")).slice(0, 80), {
-        body: String(payload.body || (reminder ? "Time for a workout." : "Your next set is ready.")).slice(0, 240),
+        body: String(cardText ? "Go: " + cardText : payload.body || (reminder ? "Time for a workout." : "Your next set is ready.")).slice(0, 240),
         tag: String(payload.tag || (reminder ? "strong-coach-reminder" : "strong-coach-rest")).slice(0, 160),
         renotify: !reminder,
         silent: false,
@@ -294,5 +308,5 @@ if (typeof self !== "undefined" && self.addEventListener) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CACHE_NAME, PRECACHE, cacheKeyFor, notificationUrl, payloadCanceled, rememberCanceled };
+  module.exports = { CACHE_NAME, PRECACHE, cacheKeyFor, notificationUrl, payloadCanceled, rememberCanceled, restCardAlert };
 }

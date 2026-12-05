@@ -26,6 +26,7 @@ The new app at `/app/` was built to [`redesign/coach/APP_BUILD_SPEC.md`](redesig
 - **Open items (need Erik):**
   - deploy authorization;
   - a hosted push smoke test after deploy: registration and a rest alert on the lock screen VERIFIED 2026-12-05; a delivered reminder NEEDS REVIEW;
+  - the lock-screen rest card (v44, IMPLEMENTED LOCALLY, requested 2026-12-05): end time, next set and progress while locked, and a rest alert that names the next set; NEEDS REVIEW on the iPhone (shown on lock, quiet, replaced by the alert);
   - iPhone Home Screen install and a full real workout logged on the phone (the M1 "done when");
   - the NEEDS REVIEW items in [Decision engine](DECISION_ENGINE.md): fixed 10-week light-week trigger against "his usual spacing", the embedded movement-pattern snapshot, and the date used for dismissed notices.
 - **Earlier step 2 prototype:** `redesign/strong-coach-prototype/index.html` (static, synthetic data, light and dark; "Blue & Gold" tokens and the reworked rest bar after Erik's first review on 2026-12-04), notes and seven open design questions in `redesign/strong-coach-prototype/NOTES.md`, 34 screenshots at 390x844. Published as a private page for Erik to try on his phone. Checked in Chrome via Playwright against handoff examples 2, 6, 8 and 9; no console errors, no horizontal scroll. Not in it: persistence, lock-screen alerts, template editor, import/backup, Stage B notices, substitution and reorder.

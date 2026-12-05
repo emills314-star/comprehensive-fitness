@@ -223,6 +223,77 @@ export function scheduleRest({ workoutId, exerciseId, setId, exerciseName, endsA
   return lifecycle;
 }
 
+// ---------- lock-screen rest card (local only) ----------
+//
+// An installed web app on iOS cannot show a live countdown on the lock screen (that needs a native Live
+// Activity). The closest it can do: when the page is hidden during a rest, it shows a quiet local notification
+// with the rest's end time and the next set. It never leaves the phone, so D-027 holds: the server still sends
+// only "Your next set is ready.", and the worker words that alert from this card when it is still there.
+// The card shares the rest alert's tag, so the alert replaces it (with sound) when the rest ends.
+
+export const REST_CARD_KIND = "rest-card";
+let cardRegistration = null; // looked up while the page is visible: on hide there may be no time for it
+
+export function restTag(workoutId) { return `fitness-rest-${workoutId}`; }
+
+/** Looks up the registration ahead of time, so showRestCard can run at once when the page hides. */
+export async function primeRestCard() {
+  if (!cardRegistration) cardRegistration = await registration();
+  return Boolean(cardRegistration);
+}
+
+function clockText(ms) {
+  try { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch { return ""; }
+}
+
+/**
+ * The card's wording. `next` is {name, set} (the rest card's "Next" line) or null; `progress` is
+ * {done, total} work sets.
+ */
+export function restCardText({ endsAt, next = null, progress = null } = {}) {
+  const until = clockText(endsAt);
+  const title = until ? `Rest until ${until}` : "Resting";
+  const nextLine = next ? `Next: ${next.name}${next.set ? ` · ${next.set}` : ""}` : "Next: finish when you're ready";
+  const lines = [nextLine];
+  if (progress && progress.total > 0) lines.push(`${progress.done} of ${progress.total} sets done`);
+  const alert = next ? `${next.name}${next.set ? ` · ${next.set}` : ""}` : "";
+  return { title: title.slice(0, 80), body: lines.join("\n").slice(0, 240), alert: alert.slice(0, 240) };
+}
+
+/**
+ * Shows (or replaces) the quiet lock-screen card for the running rest. Only with rest alerts on and
+ * notification permission granted. Resolves to true when shown.
+ */
+export async function showRestCard({ workoutId, endsAt, next = null, progress = null } = {}) {
+  try {
+    if (!workoutId || !(Number(endsAt) > Date.now())) return false;
+    if (read(KEYS.enabled) !== "1" || globalThis.Notification?.permission !== "granted") return false;
+    const reg = cardRegistration || (cardRegistration = await registration());
+    if (!reg || typeof reg.showNotification !== "function") return false;
+    const text = restCardText({ endsAt, next, progress });
+    await reg.showNotification(text.title, {
+      body: text.body,
+      tag: restTag(workoutId),
+      renotify: false,
+      silent: true,
+      icon: "/app/icons/icon-192.png",
+      badge: "/app/icons/icon-192.png",
+      data: { kind: REST_CARD_KIND, workoutId, endsAt: Number(endsAt), alertBody: text.alert, url: "/app/" }
+    });
+    return true;
+  } catch { return false; }
+}
+
+/** Closes any rest card (the page is back, or the rest was cleared). Rest-complete alerts stay. */
+export async function clearRestCard() {
+  try {
+    const reg = cardRegistration || (cardRegistration = await registration());
+    if (!reg || typeof reg.getNotifications !== "function") return;
+    const shown = await reg.getNotifications();
+    shown.filter((n) => n.data && n.data.kind === REST_CARD_KIND).forEach((n) => n.close());
+  } catch { /* nothing to clear */ }
+}
+
 /**
  * Cancels the scheduled rest alert, if any (rest skipped, adjusted, workout
  * finished or discarded). Waits for an in-flight schedule first.

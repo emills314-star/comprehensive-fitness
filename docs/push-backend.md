@@ -28,7 +28,7 @@ The fix joins every such script with `"
 
 ## Strong Coach inactivity reminder - IMPLEMENTED 2026-12-04; DEPLOYED 2026-12-05
 
-The app at `/app/` registers its own installation through `/api/push/register` (id and bearer under `sc:` localStorage keys) and reuses `/api/push/schedule` and `/api/push/cancel` for rest alerts. Those are sent private by default: no exercise name, per D-027.
+The app at `/app/` registers its own installation through `/api/push/register` (id and bearer under `sc:` localStorage keys) and reuses `/api/push/schedule` and `/api/push/cancel` for rest alerts. Those are sent private by default: no exercise name, per D-027. The next-set wording on the lock screen comes from a local card the page leaves when it hides (v44, `app/lib/push.js` `showRestCard`); the worker reads it when the alert arrives, and it never reaches the server.
 
 `/api/push/reminder` (`api/_lib/reminder-endpoint.js`, shared logic in `api/_lib/reminder.js`). It is not a separate Vercel function: the Hobby plan allows 12 per deployment, so `vercel.json` rewrites the path to `/api/push/schedule?endpoint=reminder` and `schedule.js` hands the request to the reminder handler. `scripts/test-app-push-reminder.js` checks the rewrite and the 12-function limit:
 

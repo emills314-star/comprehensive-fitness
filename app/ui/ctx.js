@@ -15,7 +15,7 @@ export const app = {
     tab: "coach", page: null, liftId: null, liftTab: "overview", liftDate: null,
     modal: null, toast: null, q: "", pickQ: "", tdraft: null, planTpl: null, summary: null,
     noteOpen: {}, swapOpen: {}, dlNo: {}, restOverAt: 0, histLimit: 30,
-    updateReady: false, pushMsg: null, pushBusy: false, version: "strong-coach-v43", storageWarned: false
+    updateReady: false, pushMsg: null, pushBusy: false, version: "strong-coach-v44", storageWarned: false
   }
 };
 
@@ -206,8 +206,10 @@ function syncRestPush(prev, next) {
   if (after && (!before || before.endsAt !== after.endsAt || before.rowId !== after.rowId)) {
     if (after.endsAt <= Date.now()) return;
     const ex = next.exercises.find((e) => e.rows.some((r) => r.id === after.rowId));
+    push.primeRestCard().catch(() => undefined);
     push.scheduleRest({ workoutId: next.id, exerciseId: ex ? ex.exerciseId : "", setId: after.rowId, exerciseName: ex ? ex.name : "", endsAt: after.endsAt }).then((r) => warnPush(r, "rest"), () => undefined);
   } else if (!after && before) {
+    push.clearRestCard().catch(() => undefined);
     push.cancelRest("cleared").then((r) => warnPush(r, "cancel"), () => undefined);
   }
 }
