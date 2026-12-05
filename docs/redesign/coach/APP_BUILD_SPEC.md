@@ -1,6 +1,6 @@
 # Strong + Coach app: production build spec (M1 + coach preview)
 
-**Status:** IMPLEMENTED LOCALLY (2026-12-04), not committed or deployed. Terra's 17 QA rounds are done (the last clean); Astra's final review, re-review and final check (`artifacts/astra/final/`) found issues that are addressed locally at v43, which Astra confirmed ready for the owner's deploy decision (`artifacts/astra/final/CONFIRM_V43.md`). Erik's phone acceptance, hosted push and an authorized deploy are open. This was the integration contract the build workstreams shared; where the code differs, see "Differences from the code" at the end.
+**Status:** IMPLEMENTED 2026-12-04; DEPLOYED 2026-12-05 (`f71d9c7`, PR #12). Terra's 17 QA rounds are done (the last clean); Astra's final review, re-review and final check (`artifacts/astra/final/`) found issues that are addressed locally at v43, which Astra confirmed ready for the owner's deploy decision (`artifacts/astra/final/CONFIRM_V43.md`). Erik's phone acceptance and a phone-scheduled push are open. This was the integration contract the build workstreams shared; where the code differs, see "Differences from the code" at the end.
 **Date:** 2026-12-04
 **Governs:** the new app under `app/`.
 **Approved design:** `redesign/strong-coach-prototype/index.html` (approved by Erik 2026-12-04), with its `NOTES.md` and `screenshots/`.
