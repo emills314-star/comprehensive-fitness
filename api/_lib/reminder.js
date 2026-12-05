@@ -1,5 +1,5 @@
 // Inactivity reminder for the Strong Coach app (/app/). Shared by
-// api/push/reminder.js (schedule, replace, cancel) and api/push/deliver.js
+// api/_lib/reminder-endpoint.js (schedule, replace, cancel; served at /api/push/reminder) and api/push/deliver.js
 // (delivery of kind "reminder").
 //
 // D-027: the reminder carries no workout content. The server stores and sends

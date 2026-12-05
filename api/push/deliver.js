@@ -117,7 +117,7 @@ module.exports = apiHandler(async function handler(req, res) {
   const signature = String(req.headers["upstash-signature"] || "");
   const valid = await qstashReceiver().verify({ signature, body: rawBody, url: `${appUrl}/api/push/deliver` }).catch(() => false);
   if (!valid) return json(res, 401, { error: "Invalid scheduler signature." });
-  // Strong Coach inactivity reminder (api/push/reminder.js). Rest timers never carry `kind`.
+  // Strong Coach inactivity reminder (api/_lib/reminder-endpoint.js). Rest timers never carry `kind`.
   if (body.kind === REMINDER_KIND) {
     if (!validInstallationId(body.installationId)) return json(res, 400, { error: "Invalid scheduler payload." });
     return deliverReminder(body, res, json);

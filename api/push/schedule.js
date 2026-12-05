@@ -13,6 +13,19 @@ const { getHash, redis } = require("../_lib/redis");
 const { publicAppUrl, qstashClient } = require("../_lib/push");
 const { apiHandler, json, methodNotAllowed } = require("../_lib/response");
 const { boundedString, validEntityId, validInstallationId, validInteger, validateJsonRequest } = require("../_lib/validation");
+const { reminderHandler } = require("../_lib/reminder-endpoint");
+
+// /api/push/reminder reaches this function through the vercel.json rewrite (?endpoint=reminder); see
+// _lib/reminder-endpoint.js. A direct request to that path (local server, tests) is recognized too.
+function isReminderRequest(req) {
+  if (req.query && req.query.endpoint === "reminder") return true;
+  try {
+    const url = new URL(String(req.url || "/"), "https://local.invalid");
+    return url.searchParams.get("endpoint") === "reminder" || url.pathname.replace(/\/+$/, "") === "/api/push/reminder";
+  } catch {
+    return false;
+  }
+}
 
 const PREPARE_TIMER_SCRIPT = [
   "-- timer_prepare_v2",
@@ -100,6 +113,7 @@ async function cancelRecord(installationId, notificationId, reason) {
 }
 
 module.exports = apiHandler(async function handler(req, res) {
+  if (isReminderRequest(req)) return reminderHandler(req, res);
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
   const parsed = validateJsonRequest(req, 16 * 1024);
   if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });

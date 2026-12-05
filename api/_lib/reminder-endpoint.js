@@ -1,4 +1,7 @@
-// Inactivity reminder for the Strong Coach app (APP_BUILD_SPEC §3.2).
+// Inactivity reminder for the Strong Coach app (APP_BUILD_SPEC §3.2), served at /api/push/reminder.
+//
+// It is not its own function: the Vercel Hobby plan allows 12 functions per deployment, so vercel.json rewrites
+// /api/push/reminder to /api/push/schedule?endpoint=reminder and schedule.js hands the request to reminderHandler.
 //
 //   POST   { installationId, days }              schedule, or replace the one reminder
 //   POST   { installationId, action: "cancel" }  cancel
@@ -9,12 +12,12 @@
 // now + days, with days capped at 7. The pushed body is a fixed line holding
 // only the day count; no workout content reaches the server (D-027).
 
-const { authorizeInstallation, checkRateLimit, rateLimitResponse } = require("../_lib/security");
-const { RETENTION_SECONDS, installationKey, installationTimersKey, reminderKey } = require("../_lib/keys");
-const { redis } = require("../_lib/redis");
-const { publicAppUrl, qstashClient } = require("../_lib/push");
-const { apiHandler, json, methodNotAllowed } = require("../_lib/response");
-const { validInstallationId, validInteger, validateJsonRequest } = require("../_lib/validation");
+const { authorizeInstallation, checkRateLimit, rateLimitResponse } = require("./security");
+const { RETENTION_SECONDS, installationKey, installationTimersKey, reminderKey } = require("./keys");
+const { redis } = require("./redis");
+const { publicAppUrl, qstashClient } = require("./push");
+const { apiHandler, json, methodNotAllowed } = require("./response");
+const { validInstallationId, validInteger, validateJsonRequest } = require("./validation");
 const {
   DAY_MS,
   FAIL_REMINDER_SCRIPT,
@@ -28,14 +31,14 @@ const {
   newReminderToken,
   reminderBody,
   reminderDeduplicationId
-} = require("../_lib/reminder");
+} = require("./reminder");
 
 async function deleteMessageQuietly(messageId) {
   if (!messageId) return;
   try { await qstashClient().messages.delete(messageId); } catch { /* the token check makes a stale message inert */ }
 }
 
-module.exports = apiHandler(async function handler(req, res) {
+async function reminderHandler(req, res) {
   if (!["POST", "DELETE"].includes(req.method)) return methodNotAllowed(res, ["POST", "DELETE"]);
   const parsed = validateJsonRequest(req, 2 * 1024);
   if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
@@ -117,4 +120,7 @@ module.exports = apiHandler(async function handler(req, res) {
     return json(res, 200, { status: finalized === "replaced" ? "replaced" : "canceled", idempotent: true });
   }
   return json(res, 200, { status: "scheduled", days, dueAt: record.dueAt, body: reminderBody(days) });
-});
+}
+
+module.exports = apiHandler(reminderHandler);
+module.exports.reminderHandler = reminderHandler;

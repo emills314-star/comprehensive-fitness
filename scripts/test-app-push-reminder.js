@@ -16,7 +16,8 @@ const DAY_S = 24 * 60 * 60;
 
 function request(body, overrides = {}) {
   return {
-    method: "POST", url: "/api/push/reminder", body,
+    // As Vercel delivers it after the vercel.json rewrite of /api/push/reminder.
+    method: "POST", url: "/api/push/schedule?endpoint=reminder", query: { endpoint: "reminder" }, body,
     socket: { remoteAddress: "198.51.100.44" },
     headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json", "upstash-signature": "synthetic-signature", ...(overrides.headers || {}) },
     ...overrides
@@ -146,7 +147,7 @@ function makeQStash() {
 
 function load(target, mocks) {
   const original = Module._load;
-  const resolvedTargets = [target, "../api/_lib/reminder", "../api/push/reminder", "../api/push/deliver"].map((name) => require.resolve(name));
+  const resolvedTargets = [target, "../api/_lib/reminder", "../api/_lib/reminder-endpoint", "../api/push/schedule", "../api/push/deliver"].map((name) => require.resolve(name));
   resolvedTargets.forEach((resolved) => { delete require.cache[resolved]; });
   Module._load = function mocked(requestName, parent, isMain) {
     if (Object.prototype.hasOwnProperty.call(mocks, requestName)) return mocks[requestName];
@@ -188,15 +189,15 @@ function harness(options = {}) {
   const mocks = {
     "../_lib/redis": redisMock, "./redis": redisMock,
     "../_lib/push": pushMock, "./push": pushMock,
-    "../_lib/security": securityMock,
+    "../_lib/security": securityMock, "./security": securityMock,
     "./schedule": { loadTimerRecord: async (installationId, notificationId) => { timerLoads.push(notificationId); return { key: "rest-key", record: {} }; } }
   };
-  const reminder = load("../api/push/reminder", mocks);
+  const reminder = load("../api/push/schedule", mocks); // the reminder is served by schedule.js (Hobby function limit)
   const deliver = load("../api/push/deliver", mocks);
   return {
     redis, qstash, sent, calls, timerLoads,
     failNextSend(error) { sendFailure = error; },
-    async call(body, method = "POST") { const res = response(); await reminder(request(body, { method }), res); return res; },
+    async call(body, method = "POST", extra = {}) { const res = response(); await reminder(request(body, { method, ...extra }), res); return res; },
     async deliver(body) { const res = response(); await deliver(request(body, { url: "/api/push/deliver" }), res); return res; },
     record: () => redis.hashes.get(`cf:timer:${INSTALLATION_ID}:reminder`)
   };
@@ -391,6 +392,31 @@ test("keys and shared constants", () => {
   }
   const observability = require("node:fs").readFileSync(path.join(__dirname, "..", "api", "_lib", "observability.js"), "utf8");
   assert.match(observability, /"\/api\/push\/reminder"/);
+});
+
+test("routing: /api/push/reminder is rewritten to schedule.js, and the deployment stays within 12 functions", async () => {
+  const root = path.join(__dirname, "..");
+  const vercel = JSON.parse(require("node:fs").readFileSync(path.join(root, "vercel.json"), "utf8"));
+  assert.ok((vercel.rewrites || []).some((r) => r.source === "/api/push/reminder" && r.destination === "/api/push/schedule?endpoint=reminder"));
+  const functions = [];
+  (function walk(dir) {
+    for (const entry of require("node:fs").readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith("_") || entry.name.startsWith(".")) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full); else if (entry.name.endsWith(".js")) functions.push(full);
+    }
+  })(path.join(root, "api"));
+  assert.ok(functions.length <= 12, `Vercel Hobby allows 12 functions per deployment; api/ has ${functions.length}`);
+  // The rewritten request and a direct one (local server) both reach the reminder; a plain schedule call does not.
+  const rewritten = await harness().call({ installationId: INSTALLATION_ID, days: 3 });
+  assert.equal(rewritten.statusCode, 200);
+  assert.equal(rewritten.body.status, "scheduled");
+  const direct = await harness().call({ installationId: INSTALLATION_ID, days: 3 }, "POST", { url: "/api/push/reminder", query: {} });
+  assert.equal(direct.body.status, "scheduled");
+  const h = harness();
+  const plain = await h.call({ installationId: INSTALLATION_ID, days: 3 }, "POST", { url: "/api/push/schedule", query: {} });
+  assert.notEqual(plain.body && plain.body.status, "scheduled");
+  assert.equal(h.qstash.published.length, 0);
 });
 
 (async () => {

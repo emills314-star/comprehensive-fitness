@@ -27,7 +27,7 @@ The fix joins every such script with `"
 
 The app at `/app/` registers its own installation through `/api/push/register` (id and bearer under `sc:` localStorage keys) and reuses `/api/push/schedule` and `/api/push/cancel` for rest alerts. Those are sent private by default: no exercise name, per D-027.
 
-`/api/push/reminder` (`api/push/reminder.js`, shared logic in `api/_lib/reminder.js`):
+`/api/push/reminder` (`api/_lib/reminder-endpoint.js`, shared logic in `api/_lib/reminder.js`). It is not a separate Vercel function: the Hobby plan allows 12 per deployment, so `vercel.json` rewrites the path to `/api/push/schedule?endpoint=reminder` and `schedule.js` hands the request to the reminder handler. `scripts/test-app-push-reminder.js` checks the rewrite and the 12-function limit:
 
 - `POST { installationId, days }` schedules or replaces the one reminder for an installation. `POST { installationId, action: "cancel" }` or `DELETE { installationId }` cancels it.
 - It is authorized like `/api/push/schedule` (installation bearer) and rate limited to 180 an hour per installation.
