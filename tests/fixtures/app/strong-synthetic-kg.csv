@@ -1,0 +1,11 @@
+﻿Workout #;Date;Workout Name;Duration (sec);Exercise Name;Set Order;Weight (kg);Reps;RPE;Distance (meters);Seconds;Notes;Workout Notes
+1;2026-09-01 07:05:00;Full Body;3720;Squat (Barbell);W;20;10;;0;0;;Hotel gym
+1;2026-09-01 07:05:00;Full Body;3720;Squat (Barbell);1;102,5;5;8;0;0;;Hotel gym
+1;2026-09-01 07:05:00;Full Body;3720;Squat (Barbell);2;102,5;5;8,5;0;0;;Hotel gym
+1;2026-09-01 07:05:00;Full Body;3720;Bench Press (Dumbbell);1;27,5;10;;0;0;;Hotel gym
+1;2026-09-01 07:05:00;Full Body;3720;Pull Up (Assisted);1;20;8;;0;0;;Hotel gym
+1;2026-09-01 07:05:00;Full Body;3720;Rowing (Machine);1;0;0;;2000;480;;Hotel gym
+2;2026-09-03 18:30:00;Full Body;3300;Squat (Barbell);1;105;5;8;0;0;;
+2;2026-09-03 18:30:00;Full Body;3300;Squat (Barbell);2;105;5;9;0;0;;
+2;2026-09-03 18:30:00;Full Body;3300;Bench Press (Dumbbell);1;30;9;;0;0;;
+3;2026-09-05 08:00:00;"Arms; Extra";1800;Hammer Curl (Dumbbell);1;12,5;12;;0;0;"Slow; controlled";

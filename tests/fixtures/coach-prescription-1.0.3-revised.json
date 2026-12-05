@@ -1,0 +1,427 @@
+{
+  "contractVersion": "comprehensive-fitness-coach/1.0.0",
+  "createdAt": "2026-10-20T18:00:00.000Z",
+  "engineVersion": "comprehensive-fitness-coach-engine/1.0.3",
+  "evaluationId": "synthetic-evaluation",
+  "exercises": [
+    {
+      "addedSetExperiment": [
+        {
+          "active": false,
+          "endedReason": null,
+          "excludedThroughExposureId": null,
+          "lastExposureId": null,
+          "remainingExposures": 0,
+          "role": "straight",
+          "startedAfterExposureId": null
+        }
+      ],
+      "codes": [
+        "seed"
+      ],
+      "comparisonExposureIds": [],
+      "deteriorationEpisode": {
+        "active": false,
+        "badStreak": 0,
+        "detectedExposureId": null,
+        "holdIssuedAfterExposureId": null,
+        "lastExposureId": null,
+        "reduced": false,
+        "stableExposures": 0
+      },
+      "exerciseId": "coach-exercise",
+      "increaseBlockedReasons": [],
+      "optionalSetIds": [],
+      "plannedSetCount": 4,
+      "reasonText": "Set 2: undo restored 100 lb x 10 reps and locked the row.",
+      "revisionReplay": {
+        "at": "2026-10-20T18:04:00.000Z",
+        "enabled": true,
+        "facts": [
+          {
+            "completed": true,
+            "completionOrder": 1,
+            "edited": false,
+            "editedTarget": null,
+            "load": 100,
+            "prescribedTarget": {
+              "load": 100,
+              "reps": 10,
+              "unit": "lb"
+            },
+            "reps": 8,
+            "rpe": 10,
+            "rpeSource": "typed",
+            "setId": "coach-set-1",
+            "skipped": false,
+            "unit": "lb"
+          },
+          {
+            "completed": false,
+            "completionOrder": null,
+            "edited": false,
+            "editedTarget": null,
+            "load": null,
+            "prescribedTarget": null,
+            "reps": null,
+            "rpe": null,
+            "rpeSource": "unknown",
+            "setId": "coach-set-2",
+            "skipped": false,
+            "unit": null
+          },
+          {
+            "completed": false,
+            "completionOrder": null,
+            "edited": false,
+            "editedTarget": null,
+            "load": null,
+            "prescribedTarget": {
+              "load": 100,
+              "reps": 9,
+              "unit": "lb"
+            },
+            "reps": null,
+            "rpe": null,
+            "rpeSource": "unknown",
+            "setId": "coach-set-3",
+            "skipped": true,
+            "unit": null
+          },
+          {
+            "completed": false,
+            "completionOrder": null,
+            "edited": true,
+            "editedTarget": {
+              "load": 100,
+              "reps": 10,
+              "unit": "lb"
+            },
+            "load": 100,
+            "prescribedTarget": null,
+            "reps": 10,
+            "rpe": null,
+            "rpeSource": "unknown",
+            "setId": "coach-set-4",
+            "skipped": false,
+            "unit": "lb"
+          }
+        ],
+        "factsDigest": "fnv1a64:7d91db0ebc4c874e",
+        "generation": 3,
+        "undoLocks": [
+          {
+            "setId": "coach-set-2",
+            "target": {
+              "load": 100,
+              "reps": 10,
+              "unit": "lb"
+            }
+          }
+        ]
+      },
+      "sessionStart": {
+        "codes": [
+          "seed"
+        ],
+        "reasonText": "Routine seed: no comparable exposure is recorded."
+      },
+      "variantIdentity": "custom:synthetic-press|external"
+    }
+  ],
+  "inputDigest": "fnv1a64:e0029e9e1e828342",
+  "parameterVersion": "comprehensive-fitness-coach-parameters/1.0.0",
+  "sets": [
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "coach-exercise",
+      "position": 0,
+      "revisions": [
+        {
+          "afterSetId": "coach-set-1",
+          "at": "2026-10-20T18:02:00.000Z",
+          "code": "event_evaluated",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-1-1-fnv1a64:9373ebc60a756100",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "coach-set-1",
+          "at": "2026-10-20T18:03:00.000Z",
+          "code": "event_evaluated",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-2-2-fnv1a64:9373ebc60a756100",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "coach-set-1",
+          "at": "2026-10-20T18:04:00.000Z",
+          "code": "event_evaluated",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-3-3-fnv1a64:9373ebc60a756100",
+          "superseded": false,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        }
+      ],
+      "role": "straight",
+      "sequenceIndex": 0,
+      "setId": "coach-set-1",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "coach-exercise",
+      "position": 1,
+      "revisions": [
+        {
+          "afterSetId": "coach-set-1",
+          "at": "2026-10-20T18:02:00.000Z",
+          "code": "reduce_reps",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-1-0-fnv1a64:9373ebc60a756100",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 9,
+            "unit": "lb"
+          },
+          "undone": true
+        },
+        {
+          "afterSetId": "coach-set-2",
+          "at": "2026-10-20T18:03:00.000Z",
+          "code": "undo_lock",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": true,
+          "revisionId": "revision-0-2-0-fnv1a64:9373ebc60a756100",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "coach-set-2",
+          "at": "2026-10-20T18:04:00.000Z",
+          "code": "undo_lock",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": true,
+          "revisionId": "revision-0-3-0-fnv1a64:9373ebc60a756100",
+          "superseded": false,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        }
+      ],
+      "role": "straight",
+      "sequenceIndex": 1,
+      "setId": "coach-set-2",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "coach-exercise",
+      "position": 2,
+      "revisions": [
+        {
+          "afterSetId": "coach-set-1",
+          "at": "2026-10-20T18:03:00.000Z",
+          "code": "reduce_reps",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": false,
+          "revisionId": "revision-0-2-1-fnv1a64:9373ebc60a756100",
+          "superseded": true,
+          "to": {
+            "load": 100,
+            "reps": 9,
+            "unit": "lb"
+          },
+          "undone": false
+        },
+        {
+          "afterSetId": "coach-set-3",
+          "at": "2026-10-20T18:04:00.000Z",
+          "code": "skipped_target",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": true,
+          "revisionId": "revision-0-3-1-fnv1a64:9373ebc60a756100",
+          "superseded": false,
+          "to": {
+            "load": 100,
+            "reps": 9,
+            "unit": "lb"
+          },
+          "undone": false
+        }
+      ],
+      "role": "straight",
+      "sequenceIndex": 2,
+      "setId": "coach-set-3",
+      "target": {
+        "load": 100,
+        "reps": 9,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "exerciseId": "coach-exercise",
+      "position": 3,
+      "revisions": [
+        {
+          "afterSetId": "coach-set-4",
+          "at": "2026-10-20T18:04:00.000Z",
+          "code": "edit_lock",
+          "from": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "locked": true,
+          "revisionId": "revision-0-3-2-fnv1a64:9373ebc60a756100",
+          "superseded": false,
+          "to": {
+            "load": 100,
+            "reps": 10,
+            "unit": "lb"
+          },
+          "undone": false
+        }
+      ],
+      "role": "straight",
+      "sequenceIndex": 3,
+      "setId": "coach-set-4",
+      "target": {
+        "load": 100,
+        "reps": 10,
+        "unit": "lb"
+      },
+      "targetRpe": [
+        7,
+        9
+      ]
+    }
+  ],
+  "stableTargets": [
+    {
+      "exerciseId": "coach-exercise",
+      "resistanceType": "external",
+      "roles": [
+        {
+          "S": 4,
+          "defaultLoad": {
+            "unit": "lb",
+            "value": 100
+          },
+          "defaultReps": 10,
+          "eMax": 9,
+          "eMin": 7,
+          "increment": {
+            "unit": "lb",
+            "value": 5
+          },
+          "rMax": 12,
+          "rMin": 8,
+          "restSeconds": 120,
+          "role": "straight"
+        }
+      ],
+      "targetVersion": "fnv1a64:d71742a0aee25ccd",
+      "variantIdentity": "custom:synthetic-press|external"
+    }
+  ]
+}

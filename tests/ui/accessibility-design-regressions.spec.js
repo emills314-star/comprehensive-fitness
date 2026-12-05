@@ -10,10 +10,11 @@ const {
   buildProtectedSurfaceFixture
 } = require("./fixtures/protected-surfaces.fixture");
 const { buildAnalyticsEvidenceFixture } = require("./fixtures/analytics-settings.fixture");
+const { closeLoadedBarSheet, openExerciseOptions } = require("./fixtures/loaded-bar.helpers");
 
 const PRIMARY_TABS = [
   { id: "today", view: ".lift-home-view" },
-  { id: "progress", view: ".charts-view" }
+  { id: "progress", view: ".progress-sessions-view" }
 ];
 
 function focusedFixture({ activeWorkout = true, includeHistory = true } = {}) {
@@ -209,6 +210,28 @@ async function openPrimaryTab(page, tabId) {
   }
   if ((destination === "today" || destination === "progress") && await target.count()) await expect(target).toHaveAttribute("aria-current", "page");
   return target;
+}
+
+async function openActiveReadiness(page, templateId = "public-synthetic-template-upper") {
+  if (!(await page.locator(".workout-view").count())) {
+    await page.locator(`[data-action="start-template"][data-template-id="${templateId}"]`).click();
+    await expect(page.locator(".workout-view")).toBeVisible();
+  }
+  const menu = page.locator(".active-session-menu > summary");
+  await menu.click();
+  const trigger = page.locator('[data-action="log-workout-readiness"]');
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  return trigger;
+}
+
+async function openExerciseDetail(page, name) {
+  await openPrimaryTab(page, "progress");
+  await page.getByRole("tab", { name: "Exercises", exact: true }).click();
+  const search = page.getByRole("searchbox", { name: "Search exercises" });
+  await search.fill(name);
+  await page.locator('[data-action="open-progress-exercise"]').filter({ hasText: name }).first().click();
+  await expect(page.locator(".exercise-detail-view")).toBeVisible();
 }
 
 async function expectDialogTrap(page, dialog, expectedInitialFocus) {
@@ -824,25 +847,22 @@ test("explicit navigation across both primary destinations moves focus into the 
 
 test("quick-template cards retain their native computed button role", async ({ page }) => {
   await installScenario(page, { activeWorkout: false, includeHistory: false });
-  await page.getByText("Choose another workout", { exact: true }).click();
   const card = page.getByRole("button", { name: /Public Synthetic Lower Technique/i });
-  await expect(card, "The quick-template card must be discoverable by its native computed button role").toHaveCount(1);
-  await expect(card).toHaveClass(/quick-template-card/);
-  await expect(page.locator(".quick-template-list"), "The visual carousel must not override its native button children with list semantics").not.toHaveAttribute("role");
+  await expect(card, "The workout option must be discoverable by its native computed button role").toHaveCount(1);
+  await expect(card).toHaveClass(/today-workout-option/);
+  await expect(page.locator(".today-workout-list"), "The chooser must not override its native button children with list semantics").not.toHaveAttribute("role");
   await expect(card, "The native button must not be overwritten with listitem semantics").not.toHaveAttribute("role");
   expect(await card.ariaSnapshot()).toMatch(/^- ['"]?button\b/);
 });
 
 test("optional-readiness dialog owns initial focus, traps both directions, and restores its durable trigger after every dismissal path", async ({ page }) => {
+  test.setTimeout(90_000);
   await installScenario(page, { activeWorkout: false, includeHistory: false });
-  const trigger = page.locator('[data-action="log-template-readiness"][data-template-id="public-synthetic-template-upper"]');
-  await expect(trigger).toHaveCount(1);
-
-  await trigger.click();
+  const trigger = await openActiveReadiness(page);
   let dialog = page.getByRole("dialog", { name: "What is different today?", exact: true });
-  await expect.soft(page.locator(".brand-bar"), "Opening optional readiness must make the shell header inert").toHaveAttribute("inert", "");
-  await expect.soft(page.locator("#main-content"), "Opening optional readiness must make application content inert").toHaveAttribute("inert", "");
-  await expect.soft(page.locator(".bottom-nav"), "Opening optional readiness must make tab navigation inert").toHaveAttribute("inert", "");
+  await expect.soft(page.locator(".brand-bar"), "Opening optional readiness must make the shell header inert").toHaveJSProperty("inert", true);
+  await expect.soft(page.locator("#main-content"), "Opening optional readiness must make application content inert").toHaveJSProperty("inert", true);
+  await expect.soft(page.locator(".bottom-nav"), "The full-screen workout must not leave primary tab navigation behind the readiness dialog").toHaveCount(0);
   await expect(dialog.getByRole("group", { name: "Readiness today", exact: true }).getByRole("radio", { name: "Not entered", exact: true })).toHaveCount(1);
   await expect(dialog.getByRole("group", { name: "Soreness today", exact: true }).getByRole("radio", { name: "Not recorded", exact: true })).toHaveCount(1);
   await expectDialogTrap(page, dialog, dialog.getByRole("group", { name: "Readiness today", exact: true }).getByRole("radio", { name: "Not entered", exact: true }));
@@ -869,13 +889,12 @@ test("optional-readiness dialog owns initial focus, traps both directions, and r
 test("dialog initial focus falls back to the first visible enabled control when the preferred action is hidden", async ({ page }) => {
   await installScenario(page, { activeWorkout: false, includeHistory: false });
   await page.addStyleTag({ content: '[data-action="template-readiness-deviation"] { display: none !important; }' });
-  const trigger = page.locator('[data-action="log-template-readiness"][data-template-id="public-synthetic-template-upper"]');
-  await trigger.click();
+  await openActiveReadiness(page);
 
   const dialog = page.getByRole("dialog", { name: "What is different today?", exact: true });
   const preferred = dialog.getByRole("group", { name: "Readiness today", exact: true }).getByRole("radio", { name: "Not entered", exact: true });
   const fallback = dialog.getByRole("button", { name: "Close daily readiness", exact: true });
-  const finalVisibleControl = dialog.getByRole("button", { name: "Start workout", exact: true });
+  const finalVisibleControl = dialog.getByRole("button", { name: "Save readiness", exact: true });
   await expect(dialog).toBeVisible();
   await expect(preferred, "The nominal initial action must remain present but be genuinely hidden for this fixture").toBeHidden();
   await expect(fallback, "Focus must fall back to the first visible enabled dialog control").toBeFocused({ timeout: 1_500 });
@@ -889,7 +908,7 @@ test("optional readiness retains contrast in the fixed light styling", async ({ 
   test.skip(testInfo.project.name !== "desktop", "One deterministic Chromium project owns the readiness contrast audit.");
   await installScenario(page, { activeWorkout: false, includeHistory: false, viewport: { width: 390, height: 844 } });
   await page.addScriptTag({ content: AxeBuilder.source });
-  await page.locator('[data-action="log-template-readiness"][data-template-id="public-synthetic-template-upper"]').click();
+  await openActiveReadiness(page);
   const violations = await page.evaluate(async () => {
     const sheet = document.querySelector(".sheet-card");
     return (await axe.run(sheet, { runOnly: { type: "rule", values: ["color-contrast"] } })).violations;
@@ -902,7 +921,7 @@ test("readiness form targets reflow without clipping at 320 CSS pixels and 200 p
   test.skip(testInfo.project.name !== "desktop", "One deterministic Chromium project owns the exact readiness reflow geometry.");
   await installScenario(page, { activeWorkout: false, includeHistory: false, viewport: { width: 320, height: 720 } });
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-  await page.locator('[data-action="log-template-readiness"][data-template-id="public-synthetic-template-upper"]').click();
+  await openActiveReadiness(page);
   const dialog = page.getByRole("dialog", { name: "What is different today?", exact: true });
   await expect(dialog).toBeVisible();
 
@@ -949,8 +968,9 @@ test("cancel-workout dialog owns safe focus, traps both directions, and restores
   let dialog = page.getByRole("dialog", { name: "Cancel this workout?", exact: true });
   await expect.soft(page.locator(".brand-bar"), "A destructive sheet must make the shell header inert").toHaveJSProperty("inert", true);
   await expect.soft(page.locator("#main-content"), "A destructive sheet must make workout content inert").toHaveJSProperty("inert", true);
-  await expect.soft(page.locator(".session-dock"), "A destructive sheet must overlay and make the persistent session dock inert").toHaveJSProperty("inert", true);
-  await expect.soft(page.locator(".session-dock")).toHaveAttribute("aria-hidden", "true");
+  const finishHost = page.locator('.brand-bar:has([data-action="request-submit-workout"])');
+  await expect.soft(finishHost, "A destructive sheet must make the header containing Finish inert").toHaveJSProperty("inert", true);
+  await expect.soft(finishHost).toHaveAttribute("aria-hidden", "true");
   await expectDialogTrap(page, dialog, dialog.getByRole("button", { name: "Keep workout", exact: true }));
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -1350,14 +1370,9 @@ test("unified progress chart and history retain contrast in the fixed light styl
     viewport: { width: 390, height: 844 }
   });
   await page.addScriptTag({ content: AxeBuilder.source });
-  await openPrimaryTab(page, "progress");
-  await expect(page.locator(".chart-recalculating")).toHaveCount(0, { timeout: 15_000 });
-  const search = page.getByRole("combobox", { name: "Search or select exercise" });
-  await search.fill("Dumbbell Bench Press");
-  await search.press("Enter");
+  await openExerciseDetail(page, "Dumbbell Bench Press");
   await expect(page.locator(".chart-recalculating")).toHaveCount(0, { timeout: 15_000 });
   await expect(page.locator('.chart-card[data-chart-key="performance"]')).toBeVisible();
-  await expect(page.locator(".history-view")).toBeVisible();
 
   const colorPackages = ["signal-garden"];
   const failures = [];
@@ -1384,7 +1399,7 @@ test("unified progress chart and history retain contrast in the fixed light styl
     }
   };
 
-  await auditCurrentSurface("unified progress", ".charts-view");
+  await auditCurrentSurface("exercise detail", ".exercise-detail-view");
   const failureSummary = Array.from(failures.reduce((summary, failure) => {
     failure.targets.forEach((target) => {
       const key = `${failure.surface} · ${target.selector}`;
@@ -1409,11 +1424,7 @@ test("unified progress reflows without clipping and retains 44 CSS-pixel actions
     viewport: { width: 320, height: 720 }
   });
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-  await openPrimaryTab(page, "progress");
-  await expect(page.locator(".chart-recalculating")).toHaveCount(0, { timeout: 15_000 });
-  const search = page.getByRole("combobox", { name: "Search or select exercise" });
-  await search.fill("Dumbbell Bench Press");
-  await search.press("Enter");
+  await openExerciseDetail(page, "Dumbbell Bench Press");
   await expect(page.locator(".chart-recalculating")).toHaveCount(0, { timeout: 15_000 });
 
   const measure = async (surface, selector) => page.locator(selector).evaluate((root, surfaceName) => {
@@ -1456,8 +1467,7 @@ test("unified progress reflows without clipping and retains 44 CSS-pixel actions
   };
 
   await expect(page.locator('.chart-card[data-chart-key="performance"]')).toBeVisible();
-  await expect(page.locator(".history-view")).toBeVisible();
-  assertGeometry(await measure("unified progress", ".charts-view"));
+  assertGeometry(await measure("exercise detail", ".exercise-detail-view"));
 });
 
 test("repeated Lift move, delete, add-set, warm-up, and copy-set controls include their exercise context", async ({ page }) => {
@@ -1471,7 +1481,7 @@ test("repeated Lift move, delete, add-set, warm-up, and copy-set controls includ
   const actions = [
     ['[data-action="move-exercise"][data-direction="-1"]', "move up", [/\bmove\b/i, /\bup\b/i]],
     ['[data-action="move-exercise"][data-direction="1"]', "move down", [/\bmove\b/i, /\bdown\b/i]],
-    ['[data-action="delete-exercise"]', "delete", [/\bdelete(?: exercise)?\b/i]],
+    ['[data-action="delete-exercise"]', "remove exercise", [/\bremove\b/i, /\bexercise\b/i]],
     ['[data-action="add-set"]', "add set", [/(?:\badd(?: a| one)? (?:working )?set\b|[+＋]\s*(?:working\s*)?set\b)/i]],
     ['[data-action="add-warmup-set"]', "add warm-up", [/(?:\badd(?: a| one)? warm[- ]?up(?: set)?\b|[+＋]\s*warm[- ]?up(?: set)?\b)/i]],
     ['[data-action="duplicate-set"]', "copy set", [/\bcopy(?: the last)? set\b/i]]
@@ -1479,17 +1489,16 @@ test("repeated Lift move, delete, add-set, warm-up, and copy-set controls includ
 
   let auditedControls = 0;
   for (const [exerciseId, exerciseName] of cases) {
-    const card = page.locator(`.exercise-card[aria-label="Exercise: ${exerciseName}"]`);
-    await expect(card).toHaveCount(1);
-    await card.locator(".exercise-overflow > summary").click();
-    await card.locator(".exercise-details > summary").click();
+    const card = await openExerciseOptions(page, exerciseId);
+    await expect(page.locator(`.loaded-bar-focus[aria-label="Exercise: ${exerciseName}"]`)).toHaveCount(1);
     const expectedContext = new RegExp(exerciseName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     for (const [selector, actionLabel, expectedActionParts] of actions) {
       const controls = card.locator(selector);
       const count = await controls.count();
+      await expect(controls, `${actionLabel} must remain available for ${exerciseName}`).toHaveCount(1);
       for (let index = 0; index < count; index += 1) {
         const control = controls.nth(index);
-        if (!(await control.isVisible())) continue;
+        await expect(control).toBeVisible();
         const accessibilityTree = await control.ariaSnapshot();
         const computedRoleAndName = accessibilityTree.split(/\r?\n/, 1)[0];
         auditedControls += 1;
@@ -1505,11 +1514,12 @@ test("repeated Lift move, delete, add-set, warm-up, and copy-set controls includ
         }
       }
     }
+    await closeLoadedBarSheet(page);
   }
-  expect(auditedControls, "The live Lift fixture must expose repeated mutation controls to audit").toBeGreaterThan(0);
+  expect(auditedControls, "Every repeated mutation control must be audited for all three exercises").toBe(cases.length * actions.length);
 });
 
-test("set transitions preserve manual scroll and the retired workout-board jump stays absent", async ({ page }) => {
+test("set transitions preserve manual scroll and Up next changes exercise only on request", async ({ page }) => {
   await page.addInitScript(() => {
     const nativeScrollIntoView = Element.prototype.scrollIntoView;
     globalThis.__SCROLL_INTO_VIEW_AUDIT__ = [];
@@ -1532,17 +1542,21 @@ test("set transitions preserve manual scroll and the retired workout-board jump 
   ).toBeGreaterThanOrEqual(16);
   await setTwoReps.focus();
   await expect(setTwoReps).toBeFocused();
-  await setTwo.dispatchEvent("pointerdown", { bubbles: true, isPrimary: true, pointerType: "touch" });
+  await setTwo.dispatchEvent("pointerdown", { bubbles: true, isPrimary: true, pointerType: "touch", pointerId: 1 });
   expect(
     await page.evaluate(() => document.activeElement?.dataset?.action === "set-reps"),
     "Touching the completion checkmark must release the focused set-entry field before completion"
   ).toBe(false);
   await page.evaluate(() => { globalThis.__SCROLL_INTO_VIEW_AUDIT__ = []; });
+  // Completion activates on the matching release, so a drag that began on the
+  // check can still be cancelled (app.js numeric-entry pointer continuity).
+  await setTwo.dispatchEvent("pointerup", { bubbles: true, isPrimary: true, pointerType: "touch", pointerId: 1 });
   await expect(setTwo).toHaveAttribute("aria-pressed", "true");
   await page.waitForTimeout(250);
   expect(await page.evaluate(() => globalThis.__SCROLL_INTO_VIEW_AUDIT__), "Completing a set must not move the workout viewport").toEqual([]);
 
-  await expect(page.locator('[data-action="focus-workout-exercise"]'), "The continuous workout document must not render the retired workout-board jump controls").toHaveCount(0);
+  const upNext = page.getByRole("region", { name: "Up next", exact: true });
+  await expect(upNext.locator('[data-action="focus-workout-exercise"]'), "The two other exercises remain reachable through Up next").toHaveCount(2);
   const result = await page.evaluate(() => ({
     mediaMatches: matchMedia("(prefers-reduced-motion: reduce)").matches,
     calls: globalThis.__SCROLL_INTO_VIEW_AUDIT__.map((entry) => ({ ...entry })),
@@ -1551,13 +1565,17 @@ test("set transitions preserve manual scroll and the retired workout-board jump 
   expect(result.mediaMatches).toBe(true);
   expect(result.cssScrollBehavior).toBe("auto");
   expect(result.calls, "Completing a set in the continuous workout document must never invoke programmatic scrolling").toEqual([]);
+  await upNext.locator('[data-action="focus-workout-exercise"][data-exercise-id="public-synthetic-active-exercise-2"]').click();
+  await expect(page.locator('[id="exercise-public-synthetic-active-exercise-2"].loaded-bar-focus')).toBeVisible();
+  await expect(page.locator('[data-action="toggle-set"][data-set-id="public-synthetic-active-exercise-1-set-2"]')).toHaveCount(0);
 });
 
 test("forced-colors mode retains a visible non-shadow focus indicator on navigation and content controls", async ({ page }) => {
   test.setTimeout(90_000);
   await installScenario(page, { forcedColors: "active" });
   await openPrimaryTab(page, "progress");
-  const targets = [primaryTab(page, "progress"), page.getByRole("combobox", { name: "Search or select exercise" })];
+  await page.getByRole("tab", { name: "Exercises", exact: true }).click();
+  const targets = [primaryTab(page, "progress"), page.getByRole("searchbox", { name: "Search exercises" })];
   expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
 
   await page.keyboard.press("Tab");

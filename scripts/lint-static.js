@@ -26,6 +26,19 @@ function walk(directory, files = []) {
   return files;
 }
 
+// ES modules: the Strong Coach app under app/ (except its classic service worker) and *.mjs files.
+function isModuleFile(file) {
+  const rel = relative(file);
+  if (rel.endsWith(".mjs")) return true;
+  return rel.startsWith("app/") && rel.endsWith(".js") && rel !== "app/sw.js";
+}
+
+function checkModuleSyntax(code, name) {
+  const { spawnSync } = require("node:child_process");
+  const result = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: code, encoding: "utf8" });
+  if (result.status !== 0) throw new Error((result.stderr || "module syntax error").trim().split(/\r?\n/).slice(0, 4).join(" ") + " (" + name + ")");
+}
+
 function relative(file) {
   return path.relative(ROOT, file).replaceAll(path.sep, "/");
 }
@@ -48,7 +61,9 @@ function lintStatic() {
     if (JS_EXTENSIONS.has(extension)) {
       checkedJavaScript += 1;
       try {
-        new vm.Script(fs.readFileSync(file, "utf8"), { filename: relative(file) });
+        const code = fs.readFileSync(file, "utf8");
+        if (isModuleFile(file)) checkModuleSyntax(code, relative(file));
+        else new vm.Script(code, { filename: relative(file) });
       } catch (error) {
         errors.push(`${relative(file)}: ${error.message}`);
       }

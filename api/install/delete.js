@@ -25,7 +25,7 @@ const REVOKE_TIMER_FOR_DELETION_SCRIPT = [
   "redis.call('HDEL',KEYS[1],'deliveryAttemptToken','deliveryClaimedAt','deliveryClaimExpiresAtMs')",
   "redis.call('EXPIRE',KEYS[1],ARGV[3])",
   "return 'canceled'"
-].join(";");
+].join("\n");
 
 function normalizedPage(result) {
   return {

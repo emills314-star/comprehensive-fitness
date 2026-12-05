@@ -1,9 +1,86 @@
 # UI and UX
 
+## Strong Coach app (`/app/`) - IMPLEMENTED LOCALLY, 2026-12-04; phone acceptance open
+
+**Visual reference:** the approved prototype `redesign/strong-coach-prototype/index.html` (approved by Erik 2026-12-04), its `NOTES.md` and `screenshots/`. The build keeps its markup, "Blue & Gold" tokens and interactions and removes its synthetic data and demo hooks. Theme follows the system, or Light or Dark from Settings. Build contract: [`redesign/coach/APP_BUILD_SPEC.md`](redesign/coach/APP_BUILD_SPEC.md) §4-5. The sections below this one describe the old app at `/`.
+
+- **Tabs:** Coach, History, Start, Exercises. Settings opens from the gear on the Coach tab; lift pages open from Exercises, History and the workout. A lift page opened from the open workout (⋯ → History and records) has "Back to workout", which reopens the workout; from elsewhere, Back leaves the workout minimised.
+- **Coach tab:** the plan card for the next workout, with the coach pick, the reason line and chips to pick another template. With no workouts (first run) it shows a welcome card with "Import from Strong" and "Start empty workout". With workouts but no templates it offers "Create templates" from recent workouts. During a workout it shows Resume. With the coach preview on, it also shows lift status, the lifts sheet and up to 3 notices, each with its facts, Apply and "Not now", and Undo after either.
+- **Start tab:** templates with a preview sheet, an empty workout, and the template editor: name, exercises, warm-up and working sets, rep band, load step, equipment tag, superset and per-set rests. It validates the name, whole-number bands with lo ≤ hi, a step above 0, and at least one working set, and it keeps the last working set.
+- **Workout sheet:** one scroll of all exercises. Each set row has Previous, load and reps placeholders (tap to accept), RPE and a check. Also available: set types W / N / D / F, add and delete set (every set can be deleted in a workout), notes carried from last time, supersets, substitute, reorder, an exercise picker with "Create exercise", and the plate strip ("On the bar now") from the bar and plates set in Settings. The sheet minimises to a bar above the tabs. The ⋯ menu holds the session deload switch, and with the preview on a per-workout Coach switch. The exercise menu holds the exercise deload switch.
+- **Rest:** rest belongs to the exercise, per set position. A completed set starts its rest. The rest card shows a ring with −15 / +15 / Skip, and names the next row not yet done, in order, warm-ups included ("Next: Warm-up 2, 135 × 5", then "Set 1, …"). A lift whose working sets are all done is finished for this line even if a warm-up was left unchecked; the card moves on to the next lift (deliberate, Terra r14). Tapping a row's rest opens the rest picker, which saves for this set, for every set of that kind (warm-up or working), or for every set of the exercise, and writes through to the exercise's stored rests. When rest alerts are on, the lock-screen alert reads "Your next set is ready." with no exercise name.
+- **One copy:** opening the app in a second tab or window shows "Strong Coach is open in another tab. Use it there. When that tab closes, this one opens it here." and nothing else until the first closes.
+- **Finish:** the workout is saved before anything else happens; if saving fails, the workout stays open and the toast says so ("Not saved: … Your workout is still open; try Finish again."). A checked set whose reps or weight were erased afterwards stops Finish, which opens the workout on that field ("Bench Press: set 2 needs reps. Fix it or uncheck it."; bodyweight lifts need no weight). A lift with such a set cannot be swapped until it is fixed, because sets done before a swap become read-only; if an older workout already holds such a set from before a swap, Finish asks "Leave it out and finish?". While Finish is saving, the workout does not take edits (toast "Saving the workout…"). Then the hero, PR cards, and every lift compared with last time ("Lighter today" is never counted as a match in the headline); skipped lifts are listed as "Not done", and the headline never claims "every lift" when one was skipped. Then "Update the template?" when the workout differs from its template. The offer is read off the same plan Update writes (`templateUpdatePlan`), so it lists every change and nothing else: swaps (each workout entry remembers the template slot it started from, so a swap, a chain of swaps or a duplicate lift is matched to its own slot; with the same lift in the template twice the offer says which one in swaps, removals, counts and order, "the first Bench Press", "Bench Press (second)"), set and warm-up counts, added and removed lifts (a lift whose working sets were all deleted is removed), order and supersets. Deload exposures stay out of PRs.
+- **History:** workout cards by week, an edit sheet for a past workout, and delete with Undo in a toast.
+- **Exercises:** the list, lift pages with records, chart and history, and "Create exercise" (name, equipment, optional movement type).
+- **Settings:**
+  - Appearance (System / Light / Dark).
+  - Coach preview switch, labelled Experimental.
+  - Units (new workouts only; nothing is converted).
+  - Barbell and plates per unit.
+  - Default rest.
+  - Notifications: rest alerts on the lock screen, with iPhone Home Screen guidance and a blocked-permission note; the reminder after Off / 3 / 4 / 5 / 7 days without a workout, which needs rest alerts on.
+  - Data: export backup (download or share sheet), import backup (asks first; blocked while a workout is open, because it replaces everything, and checked again before and after replacing, so a workout opened meanwhile in another tab blocks or undoes it: "Backup not restored: a workout was opened meanwhile. Finish or cancel it first."; a tab that starts a workout after another tab replaced the data reloads it first: "Your data was replaced in another tab. Check the workout and start again."; a failed save leaves the current data unchanged), import from Strong (preview first; nothing is deleted; allowed while a workout is open, because it only adds and updates finished workouts and leaves the open one alone), clear this app's data (asks first).
+- **First-run and Strong import:** pick the CSV; if the file does not state its unit, the app asks for one. The preview lists added, updated, skipped-as-edited and asked workouts; asked ones are decided one by one, kept by default. Then Apply, and an offer to make templates from workouts of the last 120 days, which Erik confirms. File contents stay in memory and never enter the DOM.
+- **Coach-preview gating:**
+  - **Preview off (default):** placeholders and Previous are last time's numbers. There are no goal lines, add-weight lines, status, notices or "Check this entry". The coach pick and the deload switches still work, and a deload shows its D-033 targets.
+  - **Preview on:** blue coach numbers, goal lines, add-weight lines with Apply and Undo, re-anchored rows, "Check this entry", the in-workout "Deload suggested" card (until a working set is done), lift status and notices. A per-workout Coach switch in the ⋯ menu turns the workout back to last time's numbers. While it is off, a bar says so and weight added with Apply stays.
+
+- **Input rules:** reps are whole numbers. A typed "12.5" stays visible while typing, 12 is stored and shown after leaving the field, and a one-time "Reps are whole numbers" note appears. RPE above 10 is refused with "RPE goes up to 10" and the previous value stays; negative values are refused. The History edit sheet has an RPE field under the same rules.
+- **Keyboard:** Escape closes the open modal. In Create exercise opened from the picker it returns to the picker. With the workout open and nothing on top it minimises the workout; nothing is discarded. The template editor deliberately ignores Escape so unsaved edits are not lost to a stray key. Focus is trapped in open dialogs, including the workout sheet, and returns to the opener. **Double taps:** for 0.4 s after a sheet opens (or replaces another sheet), a tap at the same spot is treated as the second half of a double tap and ignored, so it cannot close the sheet or pick what lies under the finger. A tap elsewhere, or the same tap a moment later, works; a keyboard Enter is never held back. This is deliberate: a same-spot tap inside that window cannot be told apart from a double tap.
+- **Feedback:** rest end plays a short chime (audio unlocked by the first tap). A failed lock-screen request says why: no connection; registration expired, with the fix; or the server's error status. Rest and cancel warnings appear once per workout; the reminder warning appears at every Finish where it fails. The Strong import preview lists skipped-as-edited and updated workouts by name and start time (up to 20). Long names wrap or are shortened (Start buttons, toasts) and never widen a page.
+
+**Not verified:** phone use, iPhone install and lock-screen alerts. The Playwright specs `tests/ui/app-*.spec.js` and 17 Terra screenshot QA rounds cover the browser; Astra's final review, re-review and final-check findings are addressed locally at v43; Astra confirmed v43 ready for the owner's deploy decision (see ROADMAP).
+
+## Loaded Bar integration - PARTIALLY IMPLEMENTED locally, 2026-11-03
+
+The active workout has a session header with **Session deload** and **Finish**, a focused exercise and equipment drawn at the displayed target. Bars show **EACH SIDE** and, when needed, a "can't load exactly" note; an unavailable target above bar weight uses the nearest lower loadable weight. Targets below bar weight show "lighter than the bar". A collar reason and plate-swap callout appear only when their qualifying visible target or revision exists. The exercise menu contains the equipment picker. Rep pips reflect typed reps and **Up next** follows workout order. The gold rest clamp projects the shared timer; when automatic rest is enabled, it starts after every completion, including the last.
+
+The Strong-style table has SET / PREVIOUS / LB / REPS / RPE / check columns. Gray load and rep placeholders can be tapped to accept; RPE starts blank and its pad offers 6-10 in 0.5 steps, with keyboard entry available. The set-type sheet offers W, working, D and F and an exercise deload switch. Revised rows show "was" values and Undo when available; optional rows and collapsible warm-ups remain identifiable. Completed rows stay editable, and available checks permit manual completion order. Previous is factual and position/role matched.
+
+History and Progress show Deload tags and distinguish deload trend points; injury skips appear as "Skipped - injured" entries. Deloads are excluded from comparisons and record calculations as described in [Decision engine](DECISION_ENGINE.md).
+
+No coach-derived target, reason, revision or optional coached row is shown while the activation gate is closed; shadow/off retain factual Previous and local placeholders. In effective Show mode, suppressed, failed, suspended or factual-only rows have no fallback placeholders, equipment loads or RPE hints; Previous and typed logging remain available.
+
+### Flag and next-action text - IMPLEMENTED LOCALLY behind the closed gate, 2026-11-12
+
+Under the collar tag the focused exercise has a text-only slot. When the coach is shown and the latest completed set is flagged, it prints the flag sentence ("Set 2: 4 reps is below your usual range against last time (5 to 13 expected).") and, when there is one, the suggestion ("Suggest 175 lb for set 3 (-10 lb) to keep 8 reps." or "Suggest treating sets 3-4 as optional today."). A suggestion that only restates the collar tag's revision reason is not repeated. Once the exercise's planned working sets are all completed or skipped, a quieter line gives the next-session preview ("Next session: 185 lb x 9, 9, 8. …"), with "consider marking the next session a deload" when it applies; the line is omitted when the routine's targets for that exercise were edited during the workout. The slot is hidden when empty, adds no cards, badges, icons or sheets, and is never rendered in shadow or off mode, for a suspended or factual-only exercise, or while an exception is unresolved. With between-set changes off, the flag and suggestion lines are withheld and the next-session line remains. An archived prescription on an unfinished session shows no targets or guidance; logging continues.
+
+**PLANNED:** a "Next time" list on the completed-workout summary; an Apply control for a proposed load (today Erik types it); visual review, baselines and a device check of these lines.
+
+### Today and Settings - IMPLEMENTED LOCALLY
+
+Today presents a planned workout card with equipment, start-target summaries and set counts. Its read-only preview shares the Start row projection, shows working rows and empty RPE, and offers Start. Shadow/off use factual targets; coach preview is temporary and passes through the resolver. A failed preview records a diagnostic without changing save or recovery state. No coach-derived value appears while the gate is closed.
+
+**Worse than usual** records poor readiness on Start; an explicit readiness-sheet selection takes precedence. **Injured - skip** records the selected routine for today without starting a session and offers same-day Undo. After any skip today, Today presents the next scheduled occurrence even when a different routine was scheduled today; the chooser remains available. Future previews cannot record a skip. The pre-start sheet retains illness but removes pain; in-workout readiness retains both. The Last night hook currently renders nothing.
+
+Settings offer Shadow and Off, a disabled Show option while the gate is closed, a between-set changes switch and lb/kg/Not set routine increment units. Equipment settings validate bar weights per unit, toggle standard plate denominations with reset, and list saved equipment corrections with Change and Reset.
+
+Decorative plate search is capped at 30 plates per side, 64 inventory entries and 10,000 search visits; when a result cannot be established within the limits, a generic numeric block replaces the plate drawing. Rep pips render only for positive safe-integer targets up to 30. Large observations remain editable. Numeric-field blur followed by a button press preserves the intended action across rerender, requires the matching release, and cancels on drag or cancellation. Exercise-sheet Move/Remove controls include the exercise name, and the options disclosure retains its shared cue.
+
+Visual acceptance, baseline acceptance and physical-device checks remain pending.
+
+## Quiet Control refresh - HISTORICAL 2026-08-15 (active workout superseded above)
+
+- Empty Today says **Choose your workout** and never says **Choose another workout** until a session exists.
+- A polished rolling score card links to Progress → Exercises and labels the actual completed-session count when fewer than ten exist.
+- The compact pinned active-session header visually centers the session name and owns the sole blue **Ready**/rest-countdown treatment.
+- Completed set rows use a checkmark and restrained mint treatment; upcoming set checks are visibly gray and disabled.
+- Every set row shows position-matched previous-session load, repetitions, and RPE when available.
+- Progress switches between Sessions and Exercises; stable exercise IDs open one read-only exercise detail with no completed-session list.
+
+## Active-session targeted improvements - HISTORICAL 2026-08-07 (presentation superseded above)
+
+- Rest appears once in a compact pinned, safe-area-aware bar using shared timer state.
+- Incomplete sets expose per-set rest editing; completion uses an icon and accessible label.
+- Stable-identity exercise links open Progress and return with workout, current-set, timer, entered-data, and scroll context intact.
+- The pinned session header owns the workout overflow menu; the bottom dock contains only progress, duration control, and Finish so menu actions are not duplicated.
+- Readiness wraps on mobile and preserves “Not entered” versus soreness “Not recorded.”
+
 ## Metadata
 
 - **Purpose:** Current navigation, screen, copy, interaction, and accessibility contract
-- **Last verified:** 2026-08-02
+- **Last verified:** 2026-08-15
 - **Status:** **CORRECTED CANDIDATE VERIFIED LOCALLY; INDEPENDENT ACCEPTANCE BLOCKED**
 - **Product authority:** [`redesign/final/FINAL_REDESIGN_PRD.md`](redesign/final/FINAL_REDESIGN_PRD.md)
 - **Related:** [Project](PROJECT.md), [architecture](ARCHITECTURE.md), [decision engine](DECISION_ENGINE.md), [roadmap](ROADMAP.md)
@@ -17,33 +94,34 @@ Persistent navigation contains exactly:
 
 Routines and Settings are contextual screens and return to Today. Workout/exercise history is reached contextually from Progress or the active workout. An active workout is full-screen and hides persistent navigation.
 
-Retired route hashes do not remain as hidden features. They normalize to Today. There is no Dashboard, Plan, More, Insights, Advanced, persistent Routines tab, or persistent Progress subview switcher.
+Retired route hashes do not remain as hidden features. They normalize to Today. There is no Dashboard, Plan, More, Insights, Advanced, or persistent Routines tab. Progress intentionally owns a Sessions/Exercises mode switch and stable-ID exercise-detail query state.
 
 The production product uses one fixed light presentation. There is no theme selector, color-package selector, or appearance-settings group.
 
 ## Today
 
-The first useful viewport shows:
+With no loaded session, Today may show a planned card or the workout chooser as described above, alongside:
 
-- the expected routine/workout identity;
-- a concise exercise preview;
-- one primary **Start** action;
-- secondary **Choose another workout**;
+- one rolling ten-completed-session hypertrophy summary;
+- the honest available completed-session count;
+- the primary prompt **Choose your workout** when a chooser is needed;
+- directly selectable workouts when applicable;
 - optional **Log readiness**;
-- **Resume** instead of Start when a draft exists;
 - at most one session exception when the canonical resolver permits it.
+
+After a session is loaded, Today shows **Resume** and **Choose another workout**. The replacement wording never appears in the no-session state. A session with no logged/skipped/edited set, note, readiness, or recovery progress can be replaced directly; otherwise a clear confirmation is required before abandonment and replacement.
 
 Start opens the active logger directly. There is no readiness, prescription-review, or confirmation step before normal Start.
 
-If another draft is active, the user receives exactly Resume, Finish, or Discard. Discard opens a concise destructive confirmation and removes only the confirmed draft; it does not silently start the newly requested routine.
+If a progressed draft is active, the confirmation preserves Resume/Finish/cancel choices and names the requested replacement. Confirmed replacement removes only that draft and then loads the selected workout as a new session.
 
 ## Optional readiness
 
 Readiness is secondary and skippable before or during the workout. Current inputs support:
 
-- usual, unusually good, or meaningfully poor readiness;
+- usual or meaningfully poor readiness in the sheet;
 - soreness;
-- explicit pain/injury;
+- explicit pain/injury during a workout;
 - explicit illness;
 - affected area when relevant;
 - an optional note.
@@ -63,17 +141,7 @@ The active screen prioritizes:
 - load, repetitions, and RPE;
 - shared rest state.
 
-Current, completed, pending, skipped, and warm-up states are distinguishable without relying on color alone. Meaningful variant suffixes wrap rather than truncate.
-
-### Inputs
-
-- Load is a numeric entry in the current display unit.
-- Repetitions are integer entry.
-- RPE supports decimal 0.5 values and immediate replacement. A prefilled `7` can become `7.5` in one focused edit without manual clearing or a second tap on `7`.
-- Factual prefill order is comparable prior set, explicit routine default, then blank.
-- Completing a set preserves the value just entered and advances predictably.
-- The Current focus description and remaining-set message refresh from the same `workoutProgress()` result after each completion. In a three-set workout they advance after sets 1 and 2 and restore the same current set and remaining count after reload.
-- Touch controls retain the supported minimum target size and set inputs keep a 16 CSS-pixel font floor on mobile to avoid iOS focus zoom.
+The focused exercise and set table above replace the earlier centered-header and disabled-upcoming-check presentation. Load and reps are blank actuals until entered or accepted; factual placeholders follow comparable previous performance, explicit routine defaults, then blank. Inputs preserve the row's unit. Touch targets and mobile input sizing remain accessibility requirements.
 
 ### Actual-work controls
 
@@ -83,11 +151,11 @@ Changes apply to the current workout by default. Saving a suitable substituted e
 
 ### Prior performance
 
-Previous facts match exact performance identity, resistance type, and comparable set role. Warm-up and unknown-role work do not qualify as progression evidence. Ambiguous or absent prior data is shown as unavailable rather than inferred.
+Previous facts match exact performance identity, resistance type, and stable row position/role in the most recent completed comparable session. Each row—set 1 to set 1, set 2 to set 2, and so on—shows load, repetitions, and RPE. Warm-ups may compare only with the same warm-up position and still do not qualify as progression evidence. Ambiguous or absent prior data is shown as unavailable rather than inferred.
 
 ### Rest
 
-One shared rest control appears after completed, non-skipped work. It:
+One shared rest control appears in the gold clamp after completed, non-skipped work. It:
 
 - uses the exercise/role rest default;
 - shows remaining time and overtime;
@@ -97,6 +165,8 @@ One shared rest control appears after completed, non-skipped work. It:
 - remains functional in-app when notifications are unavailable or denied.
 
 Physical-device suspension, lock-screen delivery, sound, vibration, and software-keyboard behavior remain device acceptance gates.
+
+Status toasts do not capture taps outside an explicit action button. This keeps the pinned workout menu usable while an Undo/status message is visible without making the toast's explicit Undo action inert.
 
 ### Recovery
 
@@ -129,17 +199,16 @@ The current prospective grade writes algorithm `actual-work-rubric/1.1.0`. Store
 
 ## Progress
 
-Progress is one coherent destination:
+Progress is one coherent destination with two top-level modes:
 
-- exercise/variant selection;
-- a recent default or all-history range;
-- one interpretable comparable-performance chart;
-- inspectable chart points;
-- chronological submitted-workout history.
+- **Sessions:** chronological submitted-session cards with session/workout name, date, duration, stored grade, supporting facts, notable PR where present, and detail navigation.
+- **Exercises:** searchable exact exercise variants with current valid hypertrophy score, recent trend, latest performance, retained best e1RM where applicable, and stable-ID detail navigation.
+
+Exercise detail makes the exact exercise name dominant, offers **Back to workout** when launched from an active session, retains active scroll/timer/entered state, shows one interpretable trend chart with inspectable source points, and presents a distinct estimated-1RM record/source/next-threshold card. It is read-only and has no replace-exercise or completed-session list.
 
 A chart point reveals date, raw and display load/unit facts, repetitions, RPE, role, source session, notes, and provenance where present. Exact variants, resistance types, and roles stay separate. Older workouts remain reachable; a recent default never deletes or archives them.
 
-There is no Overview/Lifts/History switcher, Dashboard, weekly volume, hypertrophy, fatigue, readiness, evidence, research-status, confidence, scorecard, or PR-only destination.
+There is no Dashboard, weekly-volume, fatigue, readiness, evidence, research-status, confidence, program-score, or PR-only destination. The Sessions/Exercises switch and narrowly scoped hypertrophy/e1RM displays are the approved Progress exception.
 
 ## Routines and Settings
 

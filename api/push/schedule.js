@@ -13,6 +13,19 @@ const { getHash, redis } = require("../_lib/redis");
 const { publicAppUrl, qstashClient } = require("../_lib/push");
 const { apiHandler, json, methodNotAllowed } = require("../_lib/response");
 const { boundedString, validEntityId, validInstallationId, validInteger, validateJsonRequest } = require("../_lib/validation");
+const { reminderHandler } = require("../_lib/reminder-endpoint");
+
+// /api/push/reminder reaches this function through the vercel.json rewrite (?endpoint=reminder); see
+// _lib/reminder-endpoint.js. A direct request to that path (local server, tests) is recognized too.
+function isReminderRequest(req) {
+  if (req.query && req.query.endpoint === "reminder") return true;
+  try {
+    const url = new URL(String(req.url || "/"), "https://local.invalid");
+    return url.searchParams.get("endpoint") === "reminder" || url.pathname.replace(/\/+$/, "") === "/api/push/reminder";
+  } catch {
+    return false;
+  }
+}
 
 const PREPARE_TIMER_SCRIPT = [
   "-- timer_prepare_v2",
@@ -31,7 +44,7 @@ const PREPARE_TIMER_SCRIPT = [
   "local previousTtl=redis.call('PTTL',KEYS[4])",
   "redis.call('SET',KEYS[4],ARGV[3],'PX',ARGV[2])",
   "return {'prepared',previous or '',previousTtl}"
-].join(";");
+].join("\n");
 
 const FINALIZE_TIMER_SCRIPT = [
   "-- timer_finalize_v3",
@@ -45,7 +58,7 @@ const FINALIZE_TIMER_SCRIPT = [
   "redis.call('HSET',KEYS[1],'status','scheduled','messageId',ARGV[1],'schedulingError','')",
   "redis.call('EXPIRE',KEYS[1],ARGV[2])",
   "return 'scheduled'"
-].join(";");
+].join("\n");
 
 const FAIL_TIMER_SCRIPT = [
   "-- timer_publish_failed_v3",
@@ -61,7 +74,7 @@ const FAIL_TIMER_SCRIPT = [
   "if ARGV[2] ~= '' and tonumber(ARGV[3]) and tonumber(ARGV[3]) > 0 then redis.call('SET',KEYS[2],ARGV[2],'PX',ARGV[3]) else redis.call('DEL',KEYS[2]) end",
   "end",
   "return 'publish_failed'"
-].join(";");
+].join("\n");
 const REPLACE_TIMER_SCRIPT = [
   "-- timer_replace_v3",
   "local installationStatus=redis.call('HGET',KEYS[2],'status')",
@@ -74,7 +87,7 @@ const REPLACE_TIMER_SCRIPT = [
   "redis.call('HDEL',KEYS[1],'deliveryAttemptToken','deliveryClaimedAt','deliveryClaimExpiresAtMs')",
   "redis.call('EXPIRE',KEYS[1],ARGV[5])",
   "return 'canceled'"
-].join(";");
+].join("\n");
 
 async function loadTimerRecord(installationId, notificationId) {
   const scopedKey = timerKey(installationId, notificationId);
@@ -100,6 +113,7 @@ async function cancelRecord(installationId, notificationId, reason) {
 }
 
 module.exports = apiHandler(async function handler(req, res) {
+  if (isReminderRequest(req)) return reminderHandler(req, res);
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
   const parsed = validateJsonRequest(req, 16 * 1024);
   if (!parsed.ok) return json(res, parsed.status, { error: parsed.error });
