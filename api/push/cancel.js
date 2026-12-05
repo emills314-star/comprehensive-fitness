@@ -23,7 +23,7 @@ const CANCEL_TIMER_SCRIPT = [
   "redis.call('EXPIRE',KEYS[1],ARGV[5])",
   "if redis.call('GET',KEYS[3]) == ARGV[3] then redis.call('DEL',KEYS[3]) end",
   "return 'canceled'"
-].join(";");
+].join("\n");
 
 module.exports = apiHandler(async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);

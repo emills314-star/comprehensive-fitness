@@ -214,3 +214,48 @@ Record decisions here only after reviewing relevant product evidence, repository
 **Supersedes, narrowly:** `coach-concepts/LOADED_BAR_SPEC.md` §2 where it says v1 has no statistical bounds flag and no alternatives, and its §6.3 sequencing ("after replay calibration"): the flag is built now and stays hidden with everything else until calibration. All activation, arbitration and suspension requirements stand.
 **Also decided:** stored prescriptions written by earlier engine versions are kept as frozen records validated against their own shape, never replayed or deleted because a newer engine is installed (before this, any engine update would have deleted every stored prescription at boot and with it the coach's proven history).
 **Consequence:** Contract `comprehensive-fitness-coach/1.1.0` adds `bounds`, `nextAction` and `recoveryShadow` to the stored prescription. **NEEDS REVIEW for Erik:** (1) a flag's back-off is a suggestion he acts on by typing the load, not an automatic change to the bar; (2) the flag thresholds, to be re-read from the replay harness on a fresh Strong export; (3) flags and suggestions inherit D-029's unresolved mid-session suspension behavior.
+
+## D-031 - Strong + Coach replaces the two-destination shell, engine 1.x rules and the open-ended gate
+
+**Status:** Accepted by Erik on 2026-12-04 (drafted 2026-11-20 in M0 of [`coach/STRONG_COACH_PLAN.md`](coach/STRONG_COACH_PLAN.md)). The superseded parts of D-010 to D-030 listed below no longer govern new work. Every rule threshold in the plan remains an ASSUMPTION until the replay gates of plan §5 pass on unseen data.
+**Decision:** The app becomes a Strong-style logger with a dynamic coach, as specified in the plan (product §1, coach rules §2 under contract `comprehensive-fitness-coach/2.0.0`, architecture §3, data safety §4, staged display §5) and built per [`prompts/OPUS_STRONG_COACH_HANDOFF.md`](prompts/OPUS_STRONG_COACH_HANDOFF.md). Four tabs (Coach, History, Start, Exercises) with a minimisable workout sheet; one scroll of all exercises with a plate strip; home shows the coach's plan first. The coach plans each exercise from last time's numbers, counts Strong-imported history as evidence, and is shown in stages A, B and C only after the named gates pass. Erik's answers of 2026-11-20 (plan §8) are part of this decision.
+**Rationale:** Erik, 2026-11-19, asked for an app that "works like the application Strong, but includes dynamic coaching to steer me in the gym", and allowed removal of anything in the old app that no longer serves that purpose, with any kept UI defended. His history shows he logs in Strong, not in this app, and that engine 1.x's per-set +1 targets miss far more often than repeating last time (plan §0, F1-F4). The plan was replay-tested on his history and accepted with changes by an independent reviewer (plan §9).
+**Supersedes:** the two-destination shell and hidden navigation during a workout (D-010, D-022); the letter grade for new workouts (D-015, D-024, D-025), while "never regrade history" stays and stored grades stay readable; the single resolver as coach authority and "normal sessions are silent" (D-012, and D-019 in part); one action at a time and no cards; the rest-timer-only notification scope; the fixed light theme; D-029's open-ended activation gate, its mid-session suspension and its exclusion of Strong history; D-030's rule that a suggestion may not change a row (Apply now does, by Erik's tap); the engine 1.x progression rules of `coach/COACH_V1_CONTRACT.md` §4-5; the ordered-classic-script architecture.
+**Retained:** submitted history is immutable (the two exceptions are Erik's own history edit and a Strong reconciliation he previewed and confirmed, which keeps the superseded version in the import audit); the routine is his and the coach writes only a per-session layer and its own state; logging never blocks; no workout cloud copy (D-027); atomic validated import; stored engine 1.x prescriptions are kept and validated against their own shape, never replayed, migrated or deleted (D-030 "also decided"); old backup files stay importable (plan §8.9); the publishing and privacy rules in `AGENTS.md`.
+**Consequence:** Nothing that changes stored data reaches the phone until M0's restore and migration matrix passes on Erik's real export (plan §4). New stored contracts — `coachingPrescription` 2.0 and one `coachState` record — enter a new backup version; older backups import with an empty `coachState`, and coach records of an unknown version survive load, export and restore untouched. Strong re-import becomes a reconciliation, never a replacement. Removals follow in M5 with proof that stored data still loads. Accepting this decision does not authorize commits, pushes, merges, deployment or publication.
+
+## D-032 - Fresh start from Strong; the old app's stored data is left untouched
+
+**Status:** Accepted by Erik on 2026-12-04.
+**Context:** M0 needed a backup exported from the phone. The old app's export hangs on his phone: after export it re-renders Settings with the whole backup (about 15-20 MB of JSON for a history of his size) escaped into an on-screen text box, and a download link in an iPhone home-screen app is unreliable. Erik confirmed that nothing on the phone exists only in this app: every workout he cares about is in Strong (export through 2026-11-18).
+**Decision:** The new app starts from a Strong import. It keeps its own storage record and never migrates, rewrites or deletes the old app's IndexedDB record (`comprehensive-fitness` / `state` / `app-data`) or its localStorage fallback and draft. Those stay on the device, unread by the new app's normal path, so returning to the old build restores the old app exactly.
+**Supersedes, narrowly:** plan §4 steps 1-3 (phone backup, restore proof and in-place migration rehearsal) and the M0 "done when" clause that required them. The Strong reconciliation (plan §3, §4.6) and the date-ordering fix stand. D-031's "nothing that changes stored data reaches the phone until the matrix passes on his real export" is met by never changing the old stored data.
+**Consequence:** A test must prove the new app's boot, import, save and clear-data paths never write or delete the old record. `data-migration.js` and `scripts/migration-rehearsal.js` are no longer on the release path; they stay until M5 removes them. Old backup files stay importable (plan §8.9). The old export defect is not fixed, since nothing on the phone needs rescuing; if that changes, a fix needs Erik's authorization to deploy.
+
+## D-033 - Deloads prescribe by exercise type, and the coach may suggest them
+
+**Status:** Accepted by Erik on 2026-12-04. Implementation **PARTIALLY IMPLEMENTED** locally (2026-12-04) in the Strong Coach app's preview engine (`app/lib/coach.js`). The deload prescriptions are always active when Erik taps a deload switch, with the coach preview on or off. The two suggestions appear only behind the coach-preview switch, which is off by default. The planned trigger uses a fixed 10 weeks rather than his usual spacing, and there is no injury record in the new app. Contract and engine docs are amended: [`coach/COACH_V1_CONTRACT.md`](coach/COACH_V1_CONTRACT.md) and [`../DECISION_ENGINE.md`](../DECISION_ENGINE.md).
+**Context:** The Strong + Coach prototype added deload switches on each exercise and on the session. Erik asked for research-backed deload tactics that adapt to the exercise, and for the coach to suggest deloads. The evidence is thin:
+- a coaches' Delphi consensus and an athlete survey: cut volume, keep frequency and exercise choice, often lighten the load and add reps in reserve, about a week every 5-6 weeks, often triggered by stalls or joint aches
+- one controlled trial: a full week off cost lower-body strength but not muscle growth
+- taper studies: keep intensity and cut volume to preserve maximal strength
+- small recovery studies: multi-joint and heavy lifts recover more slowly than single-joint ones
+
+The research summary and sources are in `redesign/strong-coach-prototype/NOTES.md`, "Deload tactics".
+**Decision:** A deload keeps about half the working sets (rounded up), with the rest optional. Each kept set aims at set 1's reps minus a margin.
+- **Compound lifts:** keep the load, about 3 reps short.
+- **Isolation lifts:** about 10% lighter (rounded down to the load step), about 2 reps short.
+- **Bodyweight lifts:** about 3 reps short.
+
+The coach may suggest a deload in two ways, and Erik accepts or declines each one:
+- **Planned, for the session:** when the time since the last deload reaches his usual spacing.
+- **Reactive, for an exercise:** when a lift has gone 6+ sessions without a new best and its last 2 sessions were below that best.
+
+Deload exposures stay excluded from every comparison, record and trend, as already contracted.
+**Supersedes, narrowly:** COACH_V1_CONTRACT's deload targets "repeat the last non-deload result". The exclusion rules are unchanged.
+**Consequence:** Before the real build ships deloads:
+- COACH_V1_CONTRACT and `docs/DECISION_ENGINE.md` are amended with the type rule, the optional-set rule and the two triggers.
+- The movement-type classification gets a source of truth: the exercise database's pattern fields, not a hard-coded list.
+- Tests cover each type, the rounding, and that suggestions never fire on deload, injury or layoff exposures.
+
+All thresholds are labelled **ASSUMPTION** until his data says otherwise.

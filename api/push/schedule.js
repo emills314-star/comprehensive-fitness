@@ -31,7 +31,7 @@ const PREPARE_TIMER_SCRIPT = [
   "local previousTtl=redis.call('PTTL',KEYS[4])",
   "redis.call('SET',KEYS[4],ARGV[3],'PX',ARGV[2])",
   "return {'prepared',previous or '',previousTtl}"
-].join(";");
+].join("\n");
 
 const FINALIZE_TIMER_SCRIPT = [
   "-- timer_finalize_v3",
@@ -45,7 +45,7 @@ const FINALIZE_TIMER_SCRIPT = [
   "redis.call('HSET',KEYS[1],'status','scheduled','messageId',ARGV[1],'schedulingError','')",
   "redis.call('EXPIRE',KEYS[1],ARGV[2])",
   "return 'scheduled'"
-].join(";");
+].join("\n");
 
 const FAIL_TIMER_SCRIPT = [
   "-- timer_publish_failed_v3",
@@ -61,7 +61,7 @@ const FAIL_TIMER_SCRIPT = [
   "if ARGV[2] ~= '' and tonumber(ARGV[3]) and tonumber(ARGV[3]) > 0 then redis.call('SET',KEYS[2],ARGV[2],'PX',ARGV[3]) else redis.call('DEL',KEYS[2]) end",
   "end",
   "return 'publish_failed'"
-].join(";");
+].join("\n");
 const REPLACE_TIMER_SCRIPT = [
   "-- timer_replace_v3",
   "local installationStatus=redis.call('HGET',KEYS[2],'status')",
@@ -74,7 +74,7 @@ const REPLACE_TIMER_SCRIPT = [
   "redis.call('HDEL',KEYS[1],'deliveryAttemptToken','deliveryClaimedAt','deliveryClaimExpiresAtMs')",
   "redis.call('EXPIRE',KEYS[1],ARGV[5])",
   "return 'canceled'"
-].join(";");
+].join("\n");
 
 async function loadTimerRecord(installationId, notificationId) {
   const scopedKey = timerKey(installationId, notificationId);

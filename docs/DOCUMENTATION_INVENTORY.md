@@ -27,6 +27,8 @@ When these disagree, do not silently revive the older behavior. Record a concret
 | `docs/UI_UX.md` | Current two-destination screen and interaction contract, including locally implemented Loaded Bar Today, workout and Settings flows. |
 | `docs/ROADMAP.md` | Current milestone status, next gates, risks, and exclusions. |
 | `docs/redesign/coach/COACH_V1_CONTRACT.md` | Governing per-session coach intent under D-028, amended by D-030 (bounds flag, suggested next action, recovery as context, stored versions); D-029 records integration deviations awaiting review. |
+| `docs/redesign/coach/STRONG_COACH_PLAN.md` | Strong + Coach plan under D-031: product, coach rules (contract 2.0.0), data safety, staged display gates and milestones M0-M5. |
+| `docs/redesign/coach/APP_BUILD_SPEC.md` | Build contract for the Strong Coach app at `/app/` (M1 and the coach preview), implemented locally 2026-12-04, with its differences from the code. |
 | `coach-concepts/LOADED_BAR_SPEC.md` | Loaded Bar UI direction and equipment rules; status is qualified in the spec. |
 | `docs/redesign/STATUS.md` | Redesign-specific implementation and acceptance status. |
 | `docs/redesign/implementation/IMPLEMENTATION_EXECPLAN.md` | Sequential milestone execution plan and temporary-structure ledger. |
@@ -36,7 +38,7 @@ When these disagree, do not silently revive the older behavior. Record a concret
 
 | Document | Current role |
 | --- | --- |
-| `docs/push-backend.md` | Notification backend, bounded deletion, legacy remote cleanup, and external verification. It does not authorize workout upload. |
+| `docs/push-backend.md` | Notification backend, the Strong Coach inactivity reminder, the 2026-12-04 Lua-script fix, bounded deletion, legacy remote cleanup, and external verification. It does not authorize workout upload. |
 | `docs/iphone-pwa-personal-coach-setup.md` | PWA install, local backup, notification, and device acceptance runbook. |
 | `docs/DAILY_BROWSER_QA.md` | Local browser verification procedure; hosted checks apply only when separately authorized/in scope. |
 | `docs/performance.md` | Historical benchmark record plus current unmeasured final-flow gap. |

@@ -5,6 +5,7 @@ const { configureWebPush, configuredPublicAppUrl, pushEndpointAllowed, qstashRec
 const { apiHandler, json, methodNotAllowed } = require("../_lib/response");
 const { contentType, isPlainObject, jsonByteLength, validEntityId, validInstallationId } = require("../_lib/validation");
 const { loadTimerRecord } = require("./schedule");
+const { REMINDER_KIND, deliverReminder } = require("../_lib/reminder");
 
 const DELIVERY_CLAIM_SECONDS = 90;
 const DELIVERY_RACE_BOUNDARY = "An already-in-flight Web Push network request cannot be recalled; cancellation and deletion revoke its Redis claim so it cannot commit success, retry, or resurrect state.";
@@ -28,7 +29,7 @@ const CLAIM_DELIVERY_SCRIPT = [
   "redis.call('HINCRBY',KEYS[1],'deliveryAttemptNumber',1)",
   "redis.call('EXPIRE',KEYS[1],ARGV[7])",
   "return 'claimed'"
-].join(";");
+].join("\n");
 
 const CONFIRM_DELIVERY_CLAIM_SCRIPT = [
   "-- timer_delivery_confirm_v3",
@@ -41,7 +42,7 @@ const CONFIRM_DELIVERY_CLAIM_SCRIPT = [
   "if redis.call('HGET',KEYS[1],'deliveryAttemptToken') ~= ARGV[3] then return 'claim_lost' end",
   "if redis.call('GET',KEYS[3]) ~= ARGV[1] then return 'claim_lost' end",
   "return 'confirmed'"
-].join(";");
+].join("\n");
 
 const DELIVERY_SUCCESS_SCRIPT = [
   "-- timer_delivery_success_v3",
@@ -60,7 +61,7 @@ const DELIVERY_SUCCESS_SCRIPT = [
   "redis.call('EXPIRE',KEYS[2],ARGV[6])",
   "if redis.call('GET',KEYS[3]) == ARGV[1] then redis.call('DEL',KEYS[3]) end",
   "return 'delivered'"
-].join(";");
+].join("\n");
 
 const RETRY_DELIVERY_SCRIPT = [
   "-- timer_delivery_retry_v3",
@@ -76,7 +77,7 @@ const RETRY_DELIVERY_SCRIPT = [
   "redis.call('HDEL',KEYS[1],'deliveryAttemptToken','deliveryClaimedAt','deliveryClaimExpiresAtMs')",
   "redis.call('EXPIRE',KEYS[1],ARGV[5])",
   "return 'retrying'"
-].join(";");
+].join("\n");
 
 const INVALIDATE_SUBSCRIPTION_SCRIPT = [
   "-- timer_invalid_subscription_v3",
@@ -95,7 +96,7 @@ const INVALIDATE_SUBSCRIPTION_SCRIPT = [
   "redis.call('EXPIRE',KEYS[2],ARGV[7])",
   "if redis.call('GET',KEYS[3]) == ARGV[1] then redis.call('DEL',KEYS[3]) end",
   "return 'invalid-subscription'"
-].join(";");
+].join("\n");
 
 module.exports = apiHandler(async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
@@ -116,6 +117,11 @@ module.exports = apiHandler(async function handler(req, res) {
   const signature = String(req.headers["upstash-signature"] || "");
   const valid = await qstashReceiver().verify({ signature, body: rawBody, url: `${appUrl}/api/push/deliver` }).catch(() => false);
   if (!valid) return json(res, 401, { error: "Invalid scheduler signature." });
+  // Strong Coach inactivity reminder (api/push/reminder.js). Rest timers never carry `kind`.
+  if (body.kind === REMINDER_KIND) {
+    if (!validInstallationId(body.installationId)) return json(res, 400, { error: "Invalid scheduler payload." });
+    return deliverReminder(body, res, json);
+  }
 
   let loaded;
   if (validInstallationId(body.installationId)) loaded = await loadTimerRecord(body.installationId, body.notificationId);

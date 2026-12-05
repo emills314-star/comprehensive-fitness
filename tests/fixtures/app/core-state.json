@@ -1,0 +1,2497 @@
+{
+ "_comment": "Synthetic Strong + Coach state for Core tests (invented numbers). Today in tests: 2026-11-20 (Friday).",
+ "state": {
+  "schema": "strong-coach-state",
+  "version": 1,
+  "settings": {
+   "units": "lb",
+   "defaultRest": 120,
+   "theme": "system",
+   "coach": true,
+   "plates": {
+    "lb": {
+     "bar": 45,
+     "have": {
+      "5": true,
+      "10": true,
+      "25": true,
+      "35": true,
+      "45": true,
+      "2.5": true,
+      "1.25": false
+     }
+    },
+    "kg": {
+     "bar": 20,
+     "have": {
+      "5": true,
+      "10": true,
+      "15": true,
+      "20": true,
+      "25": true,
+      "2.5": true,
+      "1.25": true
+     }
+    }
+   },
+   "restAlerts": false,
+   "reminderDays": 0
+  },
+  "exercises": [
+   {
+    "id": "ex_bench",
+    "name": "Bench Press (Barbell)",
+    "equipment": "barbell",
+    "movement": null,
+    "step": null,
+    "band": null,
+    "custom": false,
+    "source": "strong",
+    "archived": false
+   },
+   {
+    "id": "ex_row",
+    "name": "Bent Over Row (Barbell)",
+    "equipment": "barbell",
+    "movement": null,
+    "step": null,
+    "band": null,
+    "custom": false,
+    "source": "strong",
+    "archived": false
+   },
+   {
+    "id": "ex_pushdown",
+    "name": "Triceps Pushdown (Cable - Straight Bar)",
+    "equipment": "cable",
+    "movement": null,
+    "step": 5,
+    "band": null,
+    "custom": false,
+    "source": "strong",
+    "archived": false
+   },
+   {
+    "id": "ex_pullup",
+    "name": "Pull Up",
+    "equipment": "bodyweight",
+    "movement": null,
+    "step": null,
+    "band": null,
+    "custom": false,
+    "source": "strong",
+    "archived": false
+   },
+   {
+    "id": "ex_squat",
+    "name": "Squat (Barbell)",
+    "equipment": "barbell",
+    "movement": null,
+    "step": null,
+    "band": null,
+    "custom": false,
+    "source": "strong",
+    "archived": false
+   },
+   {
+    "id": "ex_curl",
+    "name": "Bicep Curl (Dumbbell)",
+    "equipment": "dumbbell",
+    "movement": null,
+    "step": null,
+    "band": null,
+    "custom": false,
+    "source": "strong",
+    "archived": false
+   },
+   {
+    "id": "ex_fly",
+    "name": "Cable Fly",
+    "equipment": "cable",
+    "movement": null,
+    "step": 5,
+    "band": null,
+    "custom": false,
+    "source": "strong",
+    "archived": false
+   }
+  ],
+  "templates": [
+   {
+    "id": "tpl_upper_a",
+    "name": "Upper A",
+    "createdAt": "2026-09-01T10:00:00.000Z",
+    "updatedAt": "2026-09-01T10:00:00.000Z",
+    "exercises": [
+     {
+      "exerciseId": "ex_bench",
+      "warmups": 1,
+      "sets": 3,
+      "band": [
+       6,
+       10
+      ],
+      "step": 5,
+      "tag": "",
+      "superset": null,
+      "note": "Feet back."
+     },
+     {
+      "exerciseId": "ex_row",
+      "warmups": 0,
+      "sets": 3,
+      "band": [
+       6,
+       10
+      ],
+      "step": 10,
+      "tag": "",
+      "superset": null,
+      "note": ""
+     },
+     {
+      "exerciseId": "ex_pushdown",
+      "warmups": 0,
+      "sets": 3,
+      "band": [
+       10,
+       15
+      ],
+      "step": 5,
+      "tag": "",
+      "superset": null,
+      "note": ""
+     },
+     {
+      "exerciseId": "ex_pullup",
+      "warmups": 0,
+      "sets": 3,
+      "band": [
+       5,
+       10
+      ],
+      "step": null,
+      "tag": "",
+      "superset": null,
+      "note": ""
+     }
+    ]
+   },
+   {
+    "id": "tpl_lower_a",
+    "name": "Lower A",
+    "createdAt": "2026-09-01T10:00:00.000Z",
+    "updatedAt": "2026-09-01T10:00:00.000Z",
+    "exercises": [
+     {
+      "exerciseId": "ex_squat",
+      "warmups": 0,
+      "sets": 3,
+      "band": [
+       6,
+       10
+      ],
+      "step": 10,
+      "tag": "",
+      "superset": null,
+      "note": ""
+     },
+     {
+      "exerciseId": "ex_curl",
+      "warmups": 0,
+      "sets": 2,
+      "band": [
+       10,
+       15
+      ],
+      "step": 5,
+      "tag": "",
+      "superset": null,
+      "note": ""
+     }
+    ]
+   },
+   {
+    "id": "tpl_arms",
+    "name": "Arms",
+    "createdAt": "2026-11-01T10:00:00.000Z",
+    "updatedAt": "2026-11-01T10:00:00.000Z",
+    "exercises": [
+     {
+      "exerciseId": "ex_curl",
+      "warmups": 0,
+      "sets": 2,
+      "band": [
+       10,
+       15
+      ],
+      "step": 5,
+      "tag": "",
+      "superset": null,
+      "note": ""
+     }
+    ]
+   }
+  ],
+  "workouts": [
+   {
+    "id": "w_2026-10-03_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-10-03",
+    "startedAt": "2026-10-03T17:00:00.000Z",
+    "finishedAt": "2026-10-03T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-03 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e5",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s1",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s2",
+        "type": "N",
+        "load": 185,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s3",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s4",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e9",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s6",
+        "type": "N",
+        "load": 165,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s7",
+        "type": "N",
+        "load": 165,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s8",
+        "type": "N",
+        "load": 165,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e13",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s10",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s11",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s12",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e17",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s14",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s15",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s16",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-06_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-10-06",
+    "startedAt": "2026-10-06T17:00:00.000Z",
+    "finishedAt": "2026-10-06T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-06 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e140",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s137",
+        "type": "N",
+        "load": 225,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s138",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s139",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e143",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s141",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s142",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-09_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-10-09",
+    "startedAt": "2026-10-09T17:00:00.000Z",
+    "finishedAt": "2026-10-09T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-09 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e22",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s18",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s19",
+        "type": "N",
+        "load": 185,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s20",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s21",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e26",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s23",
+        "type": "N",
+        "load": 165,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s24",
+        "type": "N",
+        "load": 165,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s25",
+        "type": "N",
+        "load": 165,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e30",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s27",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s28",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s29",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e34",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s31",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s32",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s33",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-12_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-10-12",
+    "startedAt": "2026-10-12T17:00:00.000Z",
+    "finishedAt": "2026-10-12T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-12 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e147",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s144",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s145",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s146",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e150",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s148",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s149",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-15_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-10-15",
+    "startedAt": "2026-10-15T17:00:00.000Z",
+    "finishedAt": "2026-10-15T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-15 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e39",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s35",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s36",
+        "type": "N",
+        "load": 185,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s37",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s38",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e43",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s40",
+        "type": "N",
+        "load": 165,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s41",
+        "type": "N",
+        "load": 165,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s42",
+        "type": "N",
+        "load": 165,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e47",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s44",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s45",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s46",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e51",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s48",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s49",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s50",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-18_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-10-18",
+    "startedAt": "2026-10-18T17:00:00.000Z",
+    "finishedAt": "2026-10-18T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-18 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e154",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s151",
+        "type": "N",
+        "load": 225,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s152",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s153",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e157",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s155",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s156",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-21_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-10-21",
+    "startedAt": "2026-10-21T17:00:00.000Z",
+    "finishedAt": "2026-10-21T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-21 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e56",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s52",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s53",
+        "type": "N",
+        "load": 185,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s54",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s55",
+        "type": "N",
+        "load": 185,
+        "reps": 5,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e60",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s57",
+        "type": "N",
+        "load": 165,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s58",
+        "type": "N",
+        "load": 165,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s59",
+        "type": "N",
+        "load": 165,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e64",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s61",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s62",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s63",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e68",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s65",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s66",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s67",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-24_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-10-24",
+    "startedAt": "2026-10-24T17:00:00.000Z",
+    "finishedAt": "2026-10-24T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-24 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e161",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s158",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s159",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s160",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e164",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s162",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s163",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-27_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-10-27",
+    "startedAt": "2026-10-27T17:00:00.000Z",
+    "finishedAt": "2026-10-27T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-27 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e73",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s69",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s70",
+        "type": "N",
+        "load": 185,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s71",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s72",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e77",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s74",
+        "type": "N",
+        "load": 165,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s75",
+        "type": "N",
+        "load": 165,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s76",
+        "type": "N",
+        "load": 165,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e81",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s78",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s79",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s80",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e85",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s82",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s83",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s84",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-10-30_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-10-30",
+    "startedAt": "2026-10-30T17:00:00.000Z",
+    "finishedAt": "2026-10-30T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-10-30 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e168",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s165",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s166",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s167",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e171",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s169",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s170",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-11-02_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-11-02",
+    "startedAt": "2026-11-02T17:00:00.000Z",
+    "finishedAt": "2026-11-02T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-11-02 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e90",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s86",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s87",
+        "type": "N",
+        "load": 185,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s88",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s89",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e94",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s91",
+        "type": "N",
+        "load": 175,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s92",
+        "type": "N",
+        "load": 175,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s93",
+        "type": "N",
+        "load": 175,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e98",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s95",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s96",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s97",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e102",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s99",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s100",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s101",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-11-05_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-11-05",
+    "startedAt": "2026-11-05T17:00:00.000Z",
+    "finishedAt": "2026-11-05T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-11-05 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e175",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s172",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s173",
+        "type": "N",
+        "load": 225,
+        "reps": 5,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s174",
+        "type": "N",
+        "load": 225,
+        "reps": 5,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e178",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s176",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s177",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-11-08_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-11-08",
+    "startedAt": "2026-11-08T17:00:00.000Z",
+    "finishedAt": "2026-11-08T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-11-08 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e107",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s103",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s104",
+        "type": "N",
+        "load": 185,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s105",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s106",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e111",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s108",
+        "type": "N",
+        "load": 175,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s109",
+        "type": "N",
+        "load": 175,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s110",
+        "type": "N",
+        "load": 175,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e115",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s112",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s113",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s114",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e119",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s116",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s117",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s118",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-11-11_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-11-11",
+    "startedAt": "2026-11-11T17:00:00.000Z",
+    "finishedAt": "2026-11-11T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-11-11 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e182",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s179",
+        "type": "N",
+        "load": 225,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s180",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s181",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e185",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s183",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s184",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-11-14_UpperA",
+    "name": "Upper A",
+    "templateId": "tpl_upper_a",
+    "date": "2026-11-14",
+    "startedAt": "2026-11-14T17:00:00.000Z",
+    "finishedAt": "2026-11-14T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-11-14 17:00:00|Upper A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e124",
+      "exerciseId": "ex_bench",
+      "name": "Bench Press (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s120",
+        "type": "W",
+        "load": 95,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s121",
+        "type": "N",
+        "load": 185,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s122",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s123",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e128",
+      "exerciseId": "ex_row",
+      "name": "Bent Over Row (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s125",
+        "type": "N",
+        "load": 185,
+        "reps": 9,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s126",
+        "type": "N",
+        "load": 185,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s127",
+        "type": "N",
+        "load": 185,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e132",
+      "exerciseId": "ex_pushdown",
+      "name": "Triceps Pushdown (Cable - Straight Bar)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s129",
+        "type": "N",
+        "load": 50,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s130",
+        "type": "N",
+        "load": 50,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s131",
+        "type": "N",
+        "load": 50,
+        "reps": 10,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e136",
+      "exerciseId": "ex_pullup",
+      "name": "Pull Up",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s133",
+        "type": "N",
+        "load": 0,
+        "reps": 8,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s134",
+        "type": "N",
+        "load": 0,
+        "reps": 7,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s135",
+        "type": "N",
+        "load": 0,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "w_2026-11-17_LowerA",
+    "name": "Lower A",
+    "templateId": "tpl_lower_a",
+    "date": "2026-11-17",
+    "startedAt": "2026-11-17T17:00:00.000Z",
+    "finishedAt": "2026-11-17T18:00:00.000Z",
+    "durationSec": 3600,
+    "unit": "lb",
+    "source": "strong",
+    "externalId": "strong:2026-11-17 17:00:00|Lower A",
+    "editedAt": null,
+    "deload": false,
+    "note": "",
+    "exercises": [
+     {
+      "id": "e189",
+      "exerciseId": "ex_squat",
+      "name": "Squat (Barbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s186",
+        "type": "N",
+        "load": 225,
+        "reps": 6,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s187",
+        "type": "N",
+        "load": 225,
+        "reps": 5,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s188",
+        "type": "N",
+        "load": 225,
+        "reps": 5,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     },
+     {
+      "id": "e192",
+      "exerciseId": "ex_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "deload": false,
+      "note": "",
+      "superset": null,
+      "tag": "",
+      "sets": [
+       {
+        "id": "s190",
+        "type": "N",
+        "load": 30,
+        "reps": 12,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       },
+       {
+        "id": "s191",
+        "type": "N",
+        "load": 30,
+        "reps": 11,
+        "rpe": null,
+        "slot": null,
+        "issued": null,
+        "provenance": "imported"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "rests": {
+   "ex_bench": {
+    "warm": [
+     90
+    ],
+    "work": [
+     180,
+     150,
+     150
+    ]
+   }
+  },
+  "coach": {
+   "notices": [],
+   "deloadNext": {},
+   "deloadWeekUntil": null
+  },
+  "importAudit": []
+ }
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = "comprehensive-fitness-pwa-v108";
+const CACHE_NAME = "comprehensive-fitness-pwa-v109";
 const CACHE_PREFIX = "comprehensive-fitness-pwa-";
 const APP_SHELL = Object.freeze([
   "/",

@@ -23,7 +23,7 @@ const REGISTER_INSTALLATION_SCRIPT = [
   "redis.call('EXPIRE',KEYS[1],ARGV[2])",
   "redis.call('SADD',KEYS[2],ARGV[3])",
   "return 'registered'"
-].join(";");
+].join("\n");
 
 module.exports = apiHandler(async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);

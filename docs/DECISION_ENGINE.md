@@ -1,5 +1,54 @@
 # Decision engine
 
+## Strong Coach preview engine (`app/lib/coach.js`) - PARTIALLY IMPLEMENTED LOCALLY, off by default, 2026-12-04
+
+Governing rules: [`redesign/coach/STRONG_COACH_PLAN.md`](redesign/coach/STRONG_COACH_PLAN.md) §2 (contract `comprehensive-fitness-coach/2.0.0`), handoff §3, [D-031](redesign/DECISION_LOG.md) and [D-033](redesign/DECISION_LOG.md). This is the engine of the new app at `/app/` only; the old app's `coach-engine.js` below is unchanged.
+
+**Gate status.** The M2 replay gates of plan §5 (G1-G3 on unseen data, then G4) have **not run**, so nothing here is validated. The engine ships as a preview, `PARAMS.version` `strong-coach-preview/0.1.0`, behind Settings > "Coach preview" (Experimental), **off by default**. With it off, placeholders and Previous are last time's numbers and no notice, status, goal or add-weight line is computed for display. Every threshold is a named constant in the frozen `PARAMS` table, each marked A (plan starting value), P (personal, computed from his history at Start and frozen into the draft) or ASSUMPTION; none is approved.
+
+**Always active, coach on or off (his own taps):** the coach pick (template rotation: never-done templates first in template order, then the least recently done; the weekday signal only adds to the reason line), the deload switches on an exercise and on the session, and the D-033 deload prescription they produce. An applied reactive deload or deload week, once applied, still marks the next workout if the preview is later turned off.
+
+**Built (preview on):**
+
+- Plan §2.1 terms: regimes, breaks, return exposures, `carry`, `beats` and progress events.
+- §2.2 plan at Start: placeholders from last time, goal lines "Beat last time: N total reps", "Match last time" (with the reason) and "Baseline".
+- §2.3 add weight, rules R1 and R2, at most a 10% step; a coarser step gives "Jump to X when set 1 reaches N".
+- §2.4 re-anchoring of the next untouched slotted row, with "Check this entry" above the band. It sits behind `PARAMS.reanchorEnabled`, which is `true` in the preview and must stay off in any non-preview release until G3 passes.
+- §2.5 lift status Progressing / Holding / Stalled / New, without the context check.
+- D-033 deload prescriptions and both deload suggestions (below).
+- The light-week reminder, "Stalled: push the load", and at most 3 home notices, most severe first.
+
+**Deferred (M3/M4), not built and never shown:** set notices, the off-day notice, the context check and Declining, experiments and the rest of the Stalled ladder, volume notices, the recovery week, ratings and the 4-weekly review.
+
+**Deloads (D-033) - IMPLEMENTED LOCALLY; every number is an ASSUMPTION.**
+
+- **Type** (`movementOf`): bodyweight or assisted equipment is `bodyweight`; otherwise compound or isolation.
+- **Kept sets:** `ceil(n/2)` of the n working sets (at least 1); the rest are shown as optional.
+- **Targets:** compound keeps the load, set 1's reps minus 3; isolation goes about 10% lighter, rounded down to the load step, minus 2 reps; bodyweight keeps the bodyweight, minus 3 reps.
+- **Reactive suggestion, per exercise:** the lift is Stalled with 6+ sessions since its best and its last 2 regime exposures below that best on set 1. Apply marks the lift as a deload at its next Start.
+- **Planned suggestion:** the light-week reminder, whose Apply makes every workout in the next 7 days a deload session.
+- Deload exposures stay out of every comparison, record, PR and trend.
+
+**Readings where the plan is silent (ASSUMPTION, each an interpretation by the build, pinned by `scripts/test-app-coach.js` or `test-app-commands.js`):**
+
+1. **Movement type.** Bodyweight or assisted equipment means bodyweight. Otherwise the user's own setting on the exercise wins, then the research database's `movement_pattern` (a snapshot of 146 names taken 2026-12-04 and embedded in `coach.js`, where multi-joint patterns are compound), then a keyword heuristic. The snapshot does not follow later database changes. D-033 asks for the database as the source of truth, "not a hard-coded list" (NEEDS REVIEW: accept the snapshot, or add a check that it matches the database). A fly counts as isolation even though the database files it under `horizontal_push`.
+2. **Equipment tag.** "Last time" ignores the equipment tag when it picks the exposure, but a changed tag makes that exposure not comparable ("Match last time").
+3. **Breaks.** A gap of 7+ days in all training ends at the first workout after it. A week holding a deload-marked session ends on the following Monday. Only a session-level deload counts as a break; an exercise deload does not.
+4. **Status "new"** while the current regime has only its baseline exposure.
+5. **After a return,** add-weight can come back only through R2.
+6. **"Once per load run"** is judged from the saved `coach.addWeight` records on stored workouts.
+7. **Re-anchoring** moves only the next untouched slotted row. The "Check this entry" band uses within-regime pairs at most 14 days apart; with fewer than 8 samples the threshold is expected reps + 8.
+8. **Deload targets.** Rows at set 1's load aim at set 1's reps minus the margin. For isolation lifts, reps are first carried to the load × 0.9, rounded down to the step, and the margin is subtracted after.
+9. **Consumption.** An applied reactive deload and an applied push-the-load are consumed at Finish of the workout that used them.
+10. **Quiet periods.** Suggestions are quiet in a layoff of 7+ days, right after a deload of that lift, and during an applied deload week. A slipping lift gets the deload suggestion instead of push-the-load.
+11. **Planned deload timing.** The light-week reminder fires at a fixed 10 weeks since the last break (never within 21 days after one); his own spacing is shown in the notice but does not set the trigger. Plan §2.6 and D-033 say "his usual spacing" (NEEDS REVIEW).
+12. **Dismissal ("Not now").** On the day it is dismissed, a notice collapses to a "hidden for now" row with Undo. From the next day it is gone for good. A later trigger can still raise a new notice, because the key changes with a new best for a lift and with a new break for the light week. NEEDS REVIEW: the "next day" test compares the UTC date of the stored `decidedAt` instant with the local date.
+13. **Deleting sets.** In a workout every set can be deleted; only the template editor protects the last working set.
+14. **Template match.** Strong imports without a `templateId` match their template by name for the coach pick.
+15. **Units.** A unit change starts a new regime, and a last time logged in another unit gives a baseline.
+
+**Not built from D-033:** an injury record. The new app has no injury skip, so D-033's "never fire on injury exposures" has nothing to apply to yet (NEEDS REVIEW if injury skips return).
+
 ## Coach integration rules - PARTIALLY IMPLEMENTED locally, shadow only
 
 The adapter evaluates and stores session prescriptions in shadow mode; the resolver exposes no coaching while the activation gate is closed. Opening it requires calibration, a 2-3 week shadow period, independent review of calibrated parameters, and Erik's explicit opt-in. Parameters remain **ASSUMPTION** until reviewed. Logging remains usable when evaluation fails.
@@ -34,6 +83,8 @@ Calibration evidence (local replay over the pipeline history through 2026-07-07,
 Stored prescriptions from earlier engine versions (`1.0.3`, `1.0.4`) remain valid frozen records, validated against their own shape and used as proof of comparable history; they are never replayed, migrated or deleted because a newer engine is installed. An unfinished session carrying one keeps logging with coaching suspended and its targets hidden. Replay processes freezes and completions in event order: ordinals supplied by the app are relative hints, and a frozen downward target keeps its no-increase restriction from the event that issued it, including after a correction.
 
 `coach-engine.js` is a pure, deterministic UMD module (`ComprehensiveFitnessCoach`) implementing the [coach v1 contract](redesign/coach/COACH_V1_CONTRACT.md) under [D-028](redesign/DECISION_LOG.md): `prescribeSession` (eligibility, deterioration before progression, double progression, one-set add/remove, readiness, deload, injury and layoff reentry, exception suppression, increase-blocked sessions), `reviseAfterSet` (untouched later same-role rows only, one step from the anchor, no reversal; between-set state is rebuilt from the anchors by replaying current facts, so corrected completions reconcile and completed, skipped, or edited rows stay frozen), `undoRevision`, and `validatePrescription`. Off-grid loads move to the nearest grid load within one increment, and hold reasons name the actual blocker. Every numeric parameter in `COACH_PARAMETERS_V1` is an uncalibrated ASSUMPTION. Inputs are unit-explicit and independent of app globals; held loads repeat the physical load unrounded.
+
+History order (IMPLEMENTED LOCALLY 2026-11-20): exposures are ordered by local calendar date, then completion time, then id, and a prior session counts as history only when it provably completed before the new session started; a session's stored date is never read as UTC midnight. Details in [Architecture](ARCHITECTURE.md) "Chronology".
 
 The module is loaded and its adapter persists shadow prescriptions; the closed gate suppresses coach UI output. `scripts/coach-replay.js` replays the private pipeline's normalized workout CSV locally, chronologically and without future data, and prints aggregates only; it is run by the integration owner, never in CI. Tests: `scripts/test-coach-engine.js`, `scripts/test-coach-replay.js` (synthetic fixtures only). The quiet-spotter boundary below describes visible behavior while the gate is closed.
 

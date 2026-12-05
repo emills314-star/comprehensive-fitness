@@ -1,5 +1,7 @@
 const { scanKeys } = require("../_lib/installation-data");
-const { getHash, redis, setHash } = require("../_lib/redis");
+const { RETENTION_SECONDS } = require("../_lib/keys");
+const { loadTimerRecord } = require("./schedule");
+const { redis, setHash } = require("../_lib/redis");
 const { qstashClient } = require("../_lib/push");
 const { authorizeInstallation } = require("../_lib/security");
 const { json, methodNotAllowed } = require("../_lib/response");
@@ -10,10 +12,15 @@ async function cancelActiveTimers(installationId) {
   for (const activeKey of activeKeys) {
     const notificationId = String(await redis(["GET", activeKey]) || "");
     if (notificationId) {
-      const record = await getHash(`cf:timer:${notificationId}`);
-      if (record.status === "scheduled" && record.messageId) await qstashClient().messages.delete(record.messageId).catch(() => undefined);
-      await setHash(`cf:timer:${notificationId}`, { status: "canceled", canceledAt: new Date().toISOString(), cancelReason: "push-revoked" });
-      canceled += 1;
+      // The timer lives under the installation-scoped key (older timers under the legacy key): resolve it the same
+      // way cancellation does, and never create an orphan record without expiry (Astra final review).
+      const { key, record } = await loadTimerRecord(installationId, notificationId);
+      if (record.notificationId) {
+        if (record.status === "scheduled" && record.messageId) await qstashClient().messages.delete(record.messageId).catch(() => undefined);
+        await setHash(key, { status: "canceled", canceledAt: new Date().toISOString(), cancelReason: "push-revoked" });
+        await redis(["EXPIRE", key, String(RETENTION_SECONDS.timer)]);
+        canceled += 1;
+      }
     }
     await redis(["DEL", activeKey]);
   }

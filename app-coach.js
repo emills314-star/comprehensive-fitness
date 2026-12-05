@@ -162,13 +162,48 @@ function coachExposureSets(rows, plannedRows, resistanceType) {
   }));
 }
 
-function coachHistoryIndex(model, before) {
-  const beforeTime = Date.parse(before);
-  const sessions = new Map((model.sessions || []).filter((session) => {
-    const timestamps = [session.completedAt, session.submittedAt].filter((value) => value != null && value !== "");
-    return isSessionSubmitted(session) && timestamps.length > 0
-      && timestamps.every((value) => Number.isFinite(Date.parse(value)) && Date.parse(value) < beforeTime);
-  }).map((session) => [session.id, session]));
+// A submitted session's completion instant. completedAt is stored as the
+// local date only, so submittedAt is the instant; a date-only value is never
+// read as one (plan §4.5).
+function coachSessionCompletion(session) {
+  const engine = window.ComprehensiveFitnessCoach;
+  for (const value of [session.submittedAt, session.completedAt]) {
+    if (typeof value === "string" && engine.completionInstant(value) !== null) return value;
+  }
+  return null;
+}
+
+function coachSessionChronology(session, suffix = "") {
+  return { date: session.date, completedAt: coachSessionCompletion(session) ?? undefined, id: session.id + suffix };
+}
+
+// `reference` is the session being planned: { date, createdAt }, or its
+// creation instant alone (its local date is then that instant's local date).
+function coachHistoryReference(reference) {
+  return typeof reference === "string"
+    ? { date: window.ComprehensiveFitnessCoach.localDateKey(reference), createdAt: reference } : reference;
+}
+
+// A prior session counts only when it is submitted, every completion instant
+// it carries is before the reference's creation, and it precedes the reference
+// in local calendar time (same local date: by completion instant).
+function coachSessionPrecedes(session, reference) {
+  const engine = window.ComprehensiveFitnessCoach;
+  const completed = [session.completedAt, session.submittedAt].filter((value) => value != null && value !== "");
+  if (!isSessionSubmitted(session) || !completed.length || !completed.every((value) => Number.isFinite(Date.parse(value)))) return false;
+  try {
+    const start = engine.completionInstant(reference.createdAt);
+    if (start === null) return false;
+    if (completed.some((value) => engine.completionInstant(value) !== null && engine.completionInstant(value) >= start)) return false;
+    return engine.occursBefore(coachSessionChronology(session), reference);
+  } catch (_error) { return false; }
+}
+
+function coachHistoryIndex(model, rawReference) {
+  const engine = window.ComprehensiveFitnessCoach;
+  const reference = coachHistoryReference(rawReference);
+  const sessions = new Map((model.sessions || []).filter((session) => coachSessionPrecedes(session, reference))
+    .map((session) => [session.id, session]));
   const sets = new Map();
   (model.sets || []).forEach((row) => {
     if (!sets.has(row.exerciseId)) sets.set(row.exerciseId, []);
@@ -186,20 +221,32 @@ function coachHistoryIndex(model, before) {
     if (!variants.has(identity)) variants.set(identity, []);
     variants.get(identity).push({ session, exercise, proof, rows: sets.get(exercise.id) || [] });
   });
-  variants.forEach((entries) => entries.sort((a, b) => Date.parse(a.session.date) - Date.parse(b.session.date)
-    || Date.parse(a.session.completedAt || a.session.submittedAt) - Date.parse(b.session.completedAt || b.session.submittedAt)
-    || (a.session.id + ":" + a.exercise.id).localeCompare(b.session.id + ":" + b.exercise.id)));
+  const completions = new Map([...sessions.values()].map((session) => [session.id, coachSessionCompletion(session)]));
+  const sessionKeys = new Map([...sessions.values()].map((session) => [session.id,
+    engine.chronologyKey({ date: session.date, completedAt: completions.get(session.id) ?? undefined, id: session.id })]));
+  const entryKey = (entry) => ({ ...sessionKeys.get(entry.session.id), id: entry.session.id + ":" + entry.exercise.id });
+  variants.forEach((entries) => {
+    const keys = new Map(entries.map((entry) => [entry, entryKey(entry)]));
+    entries.sort((a, b) => engine.compareChronologyKeys(keys.get(a), keys.get(b)));
+  });
+  // Proof of precedence travels with the index, so callers with the same
+  // reference need not recompute it.
+  variants.reference = { date: reference.date, createdAt: reference.createdAt };
+  variants.completions = completions;
   return variants;
 }
 
-function collectCoachHistory(model, exercise, frozenTargets, before, index = coachHistoryIndex(model, before)) {
+function collectCoachHistory(model, exercise, frozenTargets, rawReference, index = coachHistoryIndex(model, rawReference)) {
+  const reference = coachHistoryReference(rawReference);
+  const proven = index.reference?.date === reference.date && index.reference?.createdAt === reference.createdAt;
+  const completion = (session) => index.completions?.has(session.id) ? index.completions.get(session.id) : coachSessionCompletion(session);
   const variantIdentity = coachVariantIdentity(exercise);
   const entries = (index.get(variantIdentity) || []).filter(({ session, proof }) => session.id !== exercise.sessionId
     && proof.targetVersion === frozenTargets.targetVersion && proof.resistanceType === frozenTargets.resistanceType
-    && Date.parse(session.date) < Date.parse(before));
+    && (proven || coachSessionPrecedes(session, reference)));
   const history = entries.map(({ session, exercise: prior, rows }) => ({
     exposureId: session.id + ":" + prior.id, variantIdentity, targetVersion: frozenTargets.targetVersion,
-    date: session.date, completed: true,
+    date: session.date, ...(completion(session) ? { completedAt: completion(session) } : {}), completed: true,
     isDeload: isDeloadExposure(session, prior, rows),
     sessionIsDeload: isDeloadExposure(session, null),
     sets: coachExposureSets(rows, session.coachingPrescription.sets.filter((row) => row.exerciseId === prior.id), frozenTargets.resistanceType)
@@ -227,7 +274,8 @@ function coachSetDescriptors(session, exercise, frozen, sets) {
 }
 
 function buildCoachSessionInput(session, template, exercises, sets, model = data) {
-  const historyIndex = coachHistoryIndex(model, session.createdAt);
+  const reference = { date: session.date, createdAt: session.createdAt };
+  const historyIndex = coachHistoryIndex(model, reference);
   const decisions = session.resolvedActions || [];
   const latest = decisions.filter((decision) => !decisions.some((other) => other.supersedesDecisionId === decision.decisionId));
   const action = latest.find((decision) => decision.action?.code === "stop_or_skip_work");
@@ -244,7 +292,7 @@ function buildCoachSessionInput(session, template, exercises, sets, model = data
       if (!frozen || !variantIdentity || coachResistanceType(exercise) !== frozen.resistanceType) return [];
       return [{ exerciseId: exercise.id, variantIdentity, ...frozen, isDeload: Boolean(exercise.isDeload),
         sets: coachSetDescriptors(session, exercise, frozen, sets),
-        ...collectCoachHistory(model, exercise, frozen, session.createdAt, historyIndex)
+        ...collectCoachHistory(model, exercise, frozen, reference, historyIndex)
       }];
     })
   };
@@ -254,13 +302,10 @@ function previousCoachPrescriptions(session, prescription, model) {
   // Presentation compares stored plans only, never recollects prior observations
   // or evaluates the engine. This also works after draft restoration.
   const before = Date.parse(session.createdAt);
+  const reference = { date: session.date, createdAt: session.createdAt };
   const priorSessions = model.sessions.filter((prior) => prior.id !== session.id && prior.coachingPrescription
-    && isSessionSubmitted(prior) && Date.parse(prior.date) < before
-    && [prior.completedAt, prior.submittedAt].filter((value) => value != null && value !== "").length > 0
-    && [prior.completedAt, prior.submittedAt].filter((value) => value != null && value !== "")
-      .every((value) => Number.isFinite(Date.parse(value)) && Date.parse(value) < before))
-    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)
-      || Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id));
+    && coachSessionPrecedes(prior, reference))
+    .sort((a, b) => window.ComprehensiveFitnessCoach.compareChronological(coachSessionChronology(b), coachSessionChronology(a)));
   const selected = new Map();
   const checked = new Map();
   for (const current of prescription.stableTargets) {
@@ -491,10 +536,11 @@ function previewSessionCoaching(model, sessionId, { at = isoNow(), final = false
     failureModel = { ...model, sessions: model.sessions.map((item) => item.id === sessionId ? { ...item, coachingPrescription: cleared } : item) };
     if (!candidates.length) return failureModel;
     // Every history read is before this session; the engine appends this exposure exactly once.
-    const historyIndex = coachHistoryIndex(model, session.createdAt);
+    const reference = { date: session.date, createdAt: session.createdAt };
+    const historyIndex = coachHistoryIndex(model, reference);
     const input = { sessionId: session.id, evaluationId: "coach-preview-next-" + session.id, createdAt: at, date: session.date,
       injurySkippedDates: (model.skippedSessions || []).map((skip) => skip.date),
-      exercises: candidates.map(({ owner, stable }) => ({ ...stable, ...collectCoachHistory(model, owner, stable, session.createdAt, historyIndex) })) };
+      exercises: candidates.map(({ owner, stable }) => ({ ...stable, ...collectCoachHistory(model, owner, stable, reference, historyIndex) })) };
     const exposures = candidates.map(({ exercise, owner, rows, sets }) => ({ exerciseId: exercise.exerciseId,
       exposureId: session.id + ":" + owner.id, date: session.date,
       isDeload: isDeloadExposure(session, owner, rows), sessionIsDeload: isDeloadExposure(session, null), sets }));

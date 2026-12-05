@@ -1,0 +1,20 @@
+{
+  "name": "Strong Coach",
+  "short_name": "Coach",
+  "description": "A Strong-style workout logger with a coach.",
+  "id": "/app/",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "en-US",
+  "background_color": "#F4F6FA",
+  "theme_color": "#1D4ED8",
+  "categories": ["health", "fitness"],
+  "icons": [
+    { "src": "/app/icons/icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

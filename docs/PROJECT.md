@@ -1,5 +1,16 @@
 # Project
 
+## Strong Coach app at `/app/` - M1 IMPLEMENTED LOCALLY, 2026-12-04; awaiting Erik's phone acceptance
+
+Under [D-031](redesign/DECISION_LOG.md) and [D-032](redesign/DECISION_LOG.md) the product is being rebuilt as a Strong-style logger with a coach. The new app is a separate installable PWA at `/app/` on the same origin, built to [`redesign/coach/APP_BUILD_SPEC.md`](redesign/coach/APP_BUILD_SPEC.md) from the prototype Erik approved on 2026-12-04 (`redesign/strong-coach-prototype/`).
+
+- **IMPLEMENTED LOCALLY (M1 logger):** four tabs (Coach, History, Start, Exercises) with a minimisable workout sheet; first-run import from a Strong CSV export as a previewed reconciliation; templates (editor, and templates suggested from recent workouts); Previous and last-time placeholders; set types, notes, supersets, substitute and reorder; rest per exercise with an in-app timer and optional lock-screen rest alerts; an optional reminder after 3-7 days without a workout; Finish with PRs; History with edit and undo-on-delete; exercise pages; backup export and import; clear this app's data. Its storage is isolated from the old app (D-032).
+- **Coach preview - IMPLEMENTED LOCALLY, OFF BY DEFAULT.** Coach targets, goal lines, add-weight lines, lift status and home notices appear only after Erik turns on "Coach preview" (labelled Experimental) in Settings, because the M2 replay gates of plan §5 have not run. The coach pick (template rotation) and the D-033 deload switches and prescriptions work with the preview off, since each is his own choice. See [Decision engine](DECISION_ENGINE.md).
+- **Not verified:** Erik's phone, iPhone install, lock-screen push, the hosted backend and any deployment. Nothing has been deployed.
+- **The old app stays at `/`** unchanged, with its stored data untouched, for rollback. Swapping the root entry and removing old code is M5 and needs Erik's separate authorization.
+
+The sections below describe the old app at `/`.
+
 ## Adaptive coach - PARTIALLY IMPLEMENTED locally, 2026-11-12
 
 The coach engine now covers the whole of Erik's 2026-11-12 brief in shadow: it sets load, reps and working-set count per session from logged sets, reps and typed RPE; flags a set that falls outside his own normal range for that lift; suggests the next action for the rest of the session and previews the next one; excludes deloads (marked per exercise or per session) and injury-skipped sessions from progression, treating a skip as an injury record and never as a failure; and accepts Fitbit recovery as context that can change no target ([D-030](redesign/DECISION_LOG.md)). It stays hidden behind the closed activation gate. **PLANNED:** the Google Health data source and "Last night" line, calibration on a fresh Strong export, the shadow period, independent parameter review and Erik's opt-in. See [Roadmap](ROADMAP.md).

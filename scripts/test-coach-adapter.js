@@ -269,6 +269,51 @@ test("stable roles freeze all signature fields, explicit units/defaults and cano
   assert.equal(frozen(app, homogeneous), null);
 });
 
+// Plan §4.5 / handoff §3.1: dates are local calendar dates; same-day order is
+// by completion time. Times are built with local constructors, so under an
+// east-of-UTC zone this is the morning-workout case and west of UTC the
+// late-evening case (scripts/test-local-date-order.js runs it in both).
+test("same-day history orders by completion time and counts a same-morning workout in local time", () => {
+  const app = runtime(); const model = base(app); app.set(model);
+  const local = (day, hour) => new Date(2026, 9, day, hour, 0).toISOString();
+  // Ids sort opposite to completion: the evening workout is added first.
+  const evening29 = addPrior(app, model, "2026-10-29", Array(4).fill({ load: 185, reps: 9 }),
+    { session: { createdAt: local(29, 17), submittedAt: local(29, 18), completedAt: "2026-10-29" } });
+  const morning29 = addPrior(app, model, "2026-10-29", Array(4).fill({ load: 185, reps: 8 }),
+    { session: { createdAt: local(29, 6), submittedAt: local(29, 7), completedAt: "2026-10-29" } });
+  const late30 = addPrior(app, model, "2026-10-30", Array(4).fill({ load: 185, reps: 9 }),
+    { session: { createdAt: local(30, 21), submittedAt: local(30, 23), completedAt: "2026-10-30" } });
+  const morning31 = addPrior(app, model, "2026-10-31", Array(4).fill({ load: 185, reps: 10 }),
+    { session: { createdAt: local(31, 6), submittedAt: local(31, 7), completedAt: "2026-10-31" } });
+  // Same local day, completed after today's session was created: not history.
+  addPrior(app, model, "2026-10-31", Array(4).fill({ load: 185, reps: 10 }),
+    { session: { createdAt: local(31, 6), submittedAt: local(31, 9), completedAt: "2026-10-31" } });
+  app.set(model); app.assign("currentExercise", { ...routine().exercises[0], id: "current", sessionId: "today" });
+  const stable = frozen(app, routine().exercises[0]);
+  app.assign("stable", stable);
+  const reference = { date: "2026-10-31", createdAt: local(31, 8) };
+  app.assign("reference", reference);
+  const expected = [morning29, evening29, late30, morning31].map(({ session, exercise }) => session.id + ":" + exercise.id);
+  const collected = plain(app.run("collectCoachHistory(data,currentExercise,stable,reference)"));
+  assert.deepEqual(collected.history.map((entry) => entry.exposureId), expected);
+  assert.deepEqual(plain(app.run("collectCoachHistory(data,currentExercise,stable,reference.createdAt)")).history.map((entry) => entry.exposureId), expected,
+    "A bare creation instant means that instant's local date");
+  assert.equal(collected.history.at(-1).completedAt, morning31.session.submittedAt, "The instant is submittedAt, never the date-only completedAt");
+  const variantIdentity = app.run("coachVariantIdentity(currentExercise)");
+  const prescription = coach.prescribeSession({ sessionId: "today", evaluationId: "same-day-order", createdAt: reference.createdAt, date: reference.date,
+    exercises: [{ exerciseId: "current", variantIdentity, ...stable,
+      sets: [0, 1, 2, 3].map((position) => ({ setId: "today-set-" + position, role: "straight", position, sequenceIndex: position })),
+      history: collected.history.slice().reverse() }] });
+  assert.deepEqual(prescription.exercises[0].comparisonExposureIds, expected, "The engine keeps the same-morning exposure and orders by completion");
+  const withoutInstant = collected.history.map((entry) => entry.exposureId === expected[3] ? { ...entry, completedAt: undefined } : entry)
+    .map((entry) => JSON.parse(JSON.stringify(entry)));
+  const unproven = coach.prescribeSession({ sessionId: "today", evaluationId: "same-day-unproven", createdAt: reference.createdAt, date: reference.date,
+    exercises: [{ exerciseId: "current", variantIdentity, ...stable,
+      sets: [0, 1, 2, 3].map((position) => ({ setId: "today-set-" + position, role: "straight", position, sequenceIndex: position })),
+      history: withoutInstant }] });
+  assert.deepEqual(unproven.exercises[0].comparisonExposureIds, expected.slice(0, 3), "A same-day exposure with no completion instant is not proven earlier");
+});
+
 test("history proves exact identity/version and completion-before-start, orders chronology and preserves raw units and holes", () => {
   const app = runtime(); const model = base(app); app.set(model);
   const recent = addPrior(app, model, "2026-10-20", [{ load: 82.73, unit: "kg", reps: 9 }, { skipped: true }, { completed: false }, { load: 182.39, reps: 8 }]);
@@ -1301,11 +1346,15 @@ test("start with 150 synthetic proven sessions completes under 200 ms", () => {
 
 async function main() {
   let failures = 0;
-  for (const { name, fn } of tests) {
+  // CF_ADAPTER_TEST_FILTER runs only the groups whose name contains it.
+  const filter = process.env.CF_ADAPTER_TEST_FILTER || "";
+  const selected = tests.filter(({ name }) => name.includes(filter));
+  if (!selected.length) throw new Error("No coach adapter group matches " + JSON.stringify(filter));
+  for (const { name, fn } of selected) {
     try { await fn(); console.log("PASS " + name); }
     catch (error) { failures += 1; console.error("FAIL " + name); console.error(error.stack); }
   }
-  console.log(`${tests.length - failures}/${tests.length} coach adapter groups passed.`);
+  console.log(`${selected.length - failures}/${selected.length} coach adapter groups passed.`);
   if (failures) process.exitCode = 1;
 }
 main();

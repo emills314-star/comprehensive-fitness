@@ -9,6 +9,7 @@ const KNOWN_ROUTES = new Set([
   "/api/push/config",
   "/api/push/deliver",
   "/api/push/register",
+  "/api/push/reminder",
   "/api/push/schedule",
   "/api/push/test",
   "/api/sync/workout"

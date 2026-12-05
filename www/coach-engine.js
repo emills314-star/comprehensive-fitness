@@ -272,6 +272,75 @@
     return Date.parse(value);
   }
 
+  // Chronology (plan §4.5, handoff §3.1). A date-only string is a local
+  // calendar date, never an instant: `Date.parse("2026-11-20")` is UTC
+  // midnight, which east of UTC falls after a same-day morning workout.
+  const LOCAL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const FLOATING_DATETIME_PATTERN = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
+
+  function calendarDate(text) {
+    const match = LOCAL_DATE_PATTERN.exec(text);
+    if (!match) return false;
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const probe = new Date(Date.UTC(Number(match[1]), month - 1, day));
+    return probe.getUTCMonth() === month - 1 && probe.getUTCDate() === day;
+  }
+
+  function localDateKey(value) {
+    if (typeof value === "string" && calendarDate(value)) return value;
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value) && !calendarDate(value.slice(0, 10))) {
+      throw new TypeError("A real calendar date is required.");
+    }
+    const floating = typeof value === "string" ? FLOATING_DATETIME_PATTERN.exec(value) : null;
+    if (floating && calendarDate(floating[1]) && Number.isFinite(Date.parse(value))) return floating[1];
+    const instantValue = new Date(time(value));
+    return instantValue.getFullYear() + "-" + String(instantValue.getMonth() + 1).padStart(2, "0")
+      + "-" + String(instantValue.getDate()).padStart(2, "0");
+  }
+
+  // An instant only when the value carries a time; a date-only value has none.
+  function completionInstant(value) {
+    if (typeof value !== "string" || calendarDate(value)) return null;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(value) && !calendarDate(value.slice(0, 10))) return null;
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  // Order by local calendar date, then completion time, then id. A same-day
+  // item with no known completion time sorts before every timed one.
+  // Precompute once per item when sorting many: { day, at, id }.
+  function chronologyKey(item) {
+    return { day: localDateKey(item.date),
+      at: completionInstant(item.completedAt) ?? completionInstant(item.date), id: String(item.id ?? "") };
+  }
+
+  function compareChronologyKeys(a, b) {
+    if (a.day !== b.day) return a.day < b.day ? -1 : 1;
+    if (a.at !== b.at) {
+      if (a.at === null) return -1;
+      if (b.at === null) return 1;
+      return a.at - b.at;
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  }
+
+  function compareChronological(a, b) {
+    return compareChronologyKeys(chronologyKey(a), chronologyKey(b));
+  }
+
+  // True only when the item is proven to precede the reference session: an
+  // earlier local date, or the same local date with a completion instant
+  // before the reference's creation instant. Unproven same-day items are out.
+  function occursBefore(item, reference) {
+    const day = localDateKey(item.date);
+    const referenceDay = localDateKey(reference.date);
+    if (day !== referenceDay) return day < referenceDay;
+    const at = completionInstant(item.completedAt) ?? completionInstant(item.date);
+    const referenceAt = completionInstant(reference.createdAt);
+    return at !== null && referenceAt !== null && at < referenceAt;
+  }
+
   function physicalLoad(load, unit) {
     if (!Number.isFinite(load) || !["lb", "kg"].includes(unit)) return null;
     return unit === "kg" ? load * LB_PER_KG : load;
@@ -826,7 +895,7 @@
       || ![Object.prototype, null].includes(Object.getPrototypeOf(rawInput))) throw new TypeError("A finite JSON coach input is required.");
     const { recoveryContext, ...source } = rawInput;
     const input = clone(source);
-    const createdTime = time(input.createdAt);
+    time(input.createdAt);
     const now = time(input.date);
     if (!input.sessionId || !input.evaluationId || !Array.isArray(input.exercises)) {
       throw new TypeError("Session identity and exercises are required.");
@@ -871,11 +940,12 @@
           || !exposure.sets.every((set) => !set.resistanceType
             || set.resistanceType === exercise.resistanceType)) continue;
         exposure._time = time(exposure.date);
-        if (exposure._time < createdTime) all.push(exposure);
+        if (exposure.completedAt !== undefined) time(exposure.completedAt);
+        if (occursBefore(exposure, input)) all.push(exposure);
       }
-      const ordered = all.every((item, index) => !index || item._time >= all[index - 1]._time);
-      if (!ordered) all.sort((a, b) => a._time - b._time
-        || (a.exposureId < b.exposureId ? -1 : a.exposureId > b.exposureId ? 1 : 0));
+      const keys = new Map(all.map((item) => [item, chronologyKey({ date: item.date, completedAt: item.completedAt, id: item.exposureId })]));
+      const ordered = all.every((item, index) => !index || compareChronologyKeys(keys.get(all[index - 1]), keys.get(item)) <= 0);
+      if (!ordered) all.sort((a, b) => compareChronologyKeys(keys.get(a), keys.get(b)));
       const history = [];
       const skipped = injuryDates.slice().sort();
       let injuryCursor = 0;
@@ -1538,12 +1608,15 @@
             completed: true, skipped: false, isWarmup: false }];
         });
         if (!sets.length) return;
+        // The previewed next session shares this exposure's local date, so the
+        // exposure carries a completion instant just before it (occursBefore).
+        const nextCreatedAt = Math.max(time(options.at), time(metadata.date) + 1);
         const exposure = { exposureId: metadata.exposureId, variantIdentity: stable.variantIdentity,
-          targetVersion: stable.targetVersion, date: metadata.date, completed: true,
-          isDeload: false, sessionIsDeload: false, sets };
+          targetVersion: stable.targetVersion, date: metadata.date, completedAt: new Date(nextCreatedAt - 1).toISOString(),
+          completed: true, isDeload: false, sessionIsDeload: false, sets };
         const { recoveryContext: ignoredRecovery, ...source } = input;
         const next = prescribeSession({ ...source, date: metadata.date,
-          createdAt: new Date(Math.max(time(options.at), time(metadata.date) + 1)).toISOString(),
+          createdAt: new Date(nextCreatedAt).toISOString(),
           readiness: "usual", resolverAction: null, isDeload: false,
           injurySkippedDates: (input.injurySkippedDates || []).filter((date) => {
             time(date);
@@ -2149,6 +2222,12 @@
     previewNextSession,
     validatePrescription,
     stableDigest,
-    physicalLoad
+    physicalLoad,
+    localDateKey,
+    completionInstant,
+    chronologyKey,
+    compareChronologyKeys,
+    compareChronological,
+    occursBefore
   });
 });

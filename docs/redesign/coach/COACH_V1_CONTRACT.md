@@ -1,10 +1,23 @@
 # Comprehensive Fitness Coach v1 Contract
 
-**Status:** PARTIALLY IMPLEMENTED — owner-approved direction; engine and adapter run in shadow behind a closed activation gate (D-029); §5A, §5B and the §8 context rule were added on 2026-11-12 (D-030)
-**Date:** 2026-10-31; amended 2026-11-12
-**Decision:** D-028 and D-030 in [`../DECISION_LOG.md`](../DECISION_LOG.md)
+**Status:** PARTIALLY IMPLEMENTED — owner-approved direction; engine and adapter run in shadow behind a closed activation gate (D-029); §5A, §5B and the §8 context rule were added on 2026-11-12 (D-030); deload targets amended on 2026-12-04 (D-033, below). D-031 supersedes the engine 1.x progression rules of §4-5 for new work.
+**Date:** 2026-10-31; amended 2026-11-12 and 2026-12-04
+**Decision:** D-028, D-030 and D-033 in [`../DECISION_LOG.md`](../DECISION_LOG.md)
 **Review:** Astra (GPT-6 Astra) reviewed a draft on 2026-10-31 (approve with changes); its changes are incorporated.
 **Supersedes:** only the clauses D-028 names. Everything else in [`../final/`](../final/) stays authoritative.
+
+**Amendment 2026-12-04 (D-033): deload targets.** A deload no longer repeats the last non-deload result. It keeps about half the working sets, `ceil(n/2)` and at least 1, and the rest are optional. Each kept set aims at set 1's reps minus a margin, by exercise type:
+
+- **Compound:** the same load, about 3 reps short.
+- **Isolation:** about 10% lighter, rounded down to the load step, about 2 reps short.
+- **Bodyweight** (bodyweight or assisted equipment): about 3 reps short.
+
+The coach may suggest a deload, and Erik accepts or declines it:
+
+- **Planned, for the session:** when the time since his last deload reaches his usual spacing.
+- **Reactive, for one exercise:** 6+ sessions without a new best, with the last 2 below that best.
+
+Every number is an ASSUMPTION. The exclusion rules below (§3 "Deload exposures") are unchanged: deload exposures stay out of every comparison, record and trend. The clauses below that say deload targets "repeat the last non-deload result" are superseded by this amendment; everything else in them stands. Implementation status is in [`../../DECISION_ENGINE.md`](../../DECISION_ENGINE.md) (the Strong Coach preview engine, `app/lib/coach.js`); `coach-engine.js` still implements the old rule.
 
 Every number marked **(A)** is an ASSUMPTION: a starting parameter that the replay harness and shadow period must calibrate, and an independent review must approve, before the coach is shown to Erik as live guidance. Tests may pin these values; passing tests does not approve them.
 
@@ -199,7 +212,7 @@ The submitted workout freezes this object. Rule changes never recompute it.
 
 Deload and injury records:
 
-- `session.isDeload` (boolean, default false) alongside the existing `exercise.isDeload`; both editable during and after the workout, and both preserved through drafts, backups, and imports. Marking a session as a deload while it is active sets coaching targets for that session to `deload_marked` (no progression; targets repeat the last non-deload result).
+- `session.isDeload` (boolean, default false) alongside the existing `exercise.isDeload`; both editable during and after the workout, and both preserved through drafts, backups, and imports. Marking a session as a deload while it is active sets coaching targets for that session to `deload_marked` (no progression; targets repeat the last non-deload result — superseded for new work by the 2026-12-04 D-033 amendment at the top).
 - `skippedSessions[]` in app data: `id`, `date` (local), `routineId`, `dayId`, `reason` (`injury` in v1), optional `note`, `createdAt`. Validated and round-tripped like sessions. A skip never creates a workout, grade, or progress point and is never shown as a failure.
 
 ## 8. Fitbit recovery in v1

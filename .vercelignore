@@ -21,3 +21,9 @@ docs/design/strong-ui-mockups/**
 **/*.sqlite3
 **/*.bak
 **/*.backup
+
+# Planning docs, design prototypes and concept captures quote aggregates from the owner’s history;
+# they are not app assets and are never deployed (Astra final review).
+docs/**
+redesign/**
+coach-concepts/**
